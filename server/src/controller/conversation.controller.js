@@ -84,7 +84,11 @@ export const handleMessage = async (req, res, next) => {
         conversation: conversation._id
     })
 
-    const stream = await model.stream(messages)
+    const stream = await model.stream([new SystemMessage(`
+        your name is "EMBER" you are created by PRIYA SHARMA 
+        `), ...messages])
+
+
     res.setHeader('Content-Type', 'text/event-stream')
     res.setHeader('Cache-Control', 'no-cache')
     res.setHeader('Connection', 'keep-alive')

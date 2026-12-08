@@ -18,6 +18,9 @@ const required = (value, name) => {
 const accessTokenSecret = required(process.env.ACCESS_TOKEN_SECRET, "ACCESS_TOKEN_SECRET");
 const refreshTokenSecret = required(process.env.REFRESH_TOKEN_SECRET, "REFRESH_TOKEN_SECRET");
 const groqApiKey = required(process.env.GROQ_API_KEY, "GROQ_API_KEY");
+const googleClientId = required(process.env.GOOGLE_CLIENT_ID, "GOOGLE_CLIENT_ID")
+const googleClientSecret = required(process.env.GOOGLE_CLIENT_SECRET, "GOOGLE_CLIENT_SECRET")
+const googleCallbackUrl = required(process.env.GOOGLE_CALLBACK_URL, "GOOGLE_CALLBACK_URL")
 
 if (accessTokenSecret.length < 32 || refreshTokenSecret.length < 32) {
   throw new Error("JWT secrets must be at least 32 characters long.");
@@ -25,9 +28,12 @@ if (accessTokenSecret.length < 32 || refreshTokenSecret.length < 32) {
 
 export const config = Object.freeze({
   nodeEnv: process.env.NODE_ENV || "development",
-  port: Number(process.env.PORT || 5000),
+  port: Number(process.env.PORT || 3000),
   mongoUri: required(process.env.MONGODB_URI, "MONGODB_URI"),
   accessTokenSecret,
   refreshTokenSecret,
-  groqApiKey
+  groqApiKey,
+  googleClientId,
+  googleClientSecret,
+  googleCallbackUrl
 });

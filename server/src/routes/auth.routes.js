@@ -10,6 +10,7 @@ import { loginValidator, registerValidator } from "../validators/auth.validator.
 import validate from "../middleware/validate.middleware.js";
 import authMiddleware from "../middleware/auth.middleware.js";
 import asyncHandler from "../utils/asyncHandler.js";
+import passport from "../config/passport.js"
 
 const authRouter = Router();
 
@@ -47,5 +48,11 @@ authRouter.post("/logout", asyncHandler(logout));
  * @returns {void}
  */
 authRouter.get("/me", authMiddleware, asyncHandler(me));
+
+authRouter.get("/google", passport.authenticate("google", {
+  prompt: "select_account",
+  session: false,
+  scope: ["profile", "email"]
+}))
 
 export default authRouter;
