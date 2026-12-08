@@ -3,7 +3,7 @@ import { createContext, useCallback, useEffect, useLayoutEffect, useMemo, useSta
 export const ThemeContext = createContext(null)
 
 const STORAGE_KEY = "jules-theme"
-const THEME_COLORS = { light: "#faf9f7", dark: "#101312" }; // matches --canvas
+const THEME_COLORS = { light: "#ffffff", dark: "#000000" }
 
 const isTheme = (value) => value === "light" || value === "dark"
 

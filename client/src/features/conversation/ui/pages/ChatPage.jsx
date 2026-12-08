@@ -1,24 +1,63 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { Menu } from "lucide-react"
 import gsap from "gsap"
 import { useNavigate, useParams } from "react-router-dom"
+import { useTheme } from "../../../../app/theme/useTheme.js"
 import { useAuth } from "../../../auth/hooks/useAuth.js"
 import { useConversations } from "../../hooks/useConversations.js"
-import { Flame } from "../components/BrandMark.jsx"
 import ChatComposer from "../components/ChatComposer.jsx"
 import ConversationSidebar from "../components/ConversationSidebar.jsx"
 import MessageThread from "../components/MessageThread.jsx"
 
 const suggestions = [
-  { title: "Find a fresh perspective", prompt: "Help me look at a challenge from a new perspective." },
-  { title: "Make a plan", prompt: "Help me turn a big goal into a simple, realistic plan." },
-  { title: "Write something together", prompt: "Help me get started on a piece of writing." },
-  { title: "Learn something new", prompt: "Explain a topic I’ve been curious about in a simple way." }
+  { title: "Explain a concept", prompt: "How JWT refresh tokens work" },
+  { title: "Write some code", prompt: "An Express auth middleware" },
+  { title: "Review my work", prompt: "Check an API design" },
+  { title: "Plan something", prompt: "Next week of my project" }
 ]
+
+function EmberLogo({ active }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={`ember-logo${active ? " active" : ""}`}
+      height="32"
+      viewBox="0 0 32 32"
+      width="32"
+    >
+      <circle className="r1" cx="16" cy="16" r="13" />
+      <circle className="r2" cx="16" cy="16" r="8.6" />
+      <circle className="core" cx="16" cy="16" r="4.4" />
+    </svg>
+  )
+}
+
+function Modal({ title, onClose, children }) {
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose()
+    }
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [onClose])
+
+  return (
+    <div
+      className="overlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <section aria-label={title} aria-modal="true" className="dialog-card" role="dialog">
+        {children}
+      </section>
+    </div>
+  )
+}
 
 export default function ChatPage() {
   const navigate = useNavigate()
   const { conversationId: routeConversationId } = useParams()
+  const { theme, toggleTheme } = useTheme()
   const { user, error: authError } = useAuth()
   const {
     activeConversation,
@@ -38,11 +77,28 @@ export default function ChatPage() {
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia("(min-width: 1024px)").matches)
   const [conversationToDelete, setConversationToDelete] = useState(null)
   const [deletingConversation, setDeletingConversation] = useState(false)
+  const [conversationMeta, setConversationMeta] = useState({})
+  const [displayName, setDisplayName] = useState(user?.name || "")
+  const [profileDraft, setProfileDraft] = useState(user?.name || "")
+  const [modal, setModal] = useState(null)
+  const [toast, setToast] = useState("")
   const [draft, setDraft] = useState("")
   const [newConversationTransition, setNewConversationTransition] = useState(0)
   const pageRef = useRef(null)
   const bottomRef = useRef(null)
   const lastActiveIdRef = useRef(null)
+  const toastTimeoutRef = useRef(null)
+  const displayItems = items.map((item) => ({
+    ...item,
+    title: conversationMeta[item.id]?.title ?? item.title,
+    pinned: conversationMeta[item.id]?.pinned ?? false
+  }))
+  const displayedConversation = activeConversation
+    ? {
+        ...activeConversation,
+        title: conversationMeta[activeConversation.id]?.title ?? activeConversation.title
+      }
+    : null
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1024px)")
@@ -50,6 +106,8 @@ export default function ChatPage() {
     media.addEventListener("change", updateViewport)
     return () => media.removeEventListener("change", updateViewport)
   }, [])
+
+  useEffect(() => () => window.clearTimeout(toastTimeoutRef.current), [])
 
   useLayoutEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined
@@ -89,7 +147,7 @@ export default function ChatPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" })
-  }, [activeId, activeConversation?.messages.length])
+  }, [activeId, activeConversation?.messages.length, activeConversation?.messages.at(-1)?.content])
 
   useEffect(() => {
     if (conversationsLoading) return
@@ -150,12 +208,13 @@ export default function ChatPage() {
   ])
 
   const handleNewConversation = useCallback(() => {
+    if (sending) return
     clearError()
     lastActiveIdRef.current = startConversation()
     navigate("/conversation/new")
     setNewConversationTransition((transition) => transition + 1)
     setSidebarOpen(false)
-  }, [clearError, navigate, startConversation])
+  }, [clearError, navigate, sending, startConversation])
 
   useEffect(() => {
     const handleShortcut = (event) => {
@@ -201,34 +260,80 @@ export default function ChatPage() {
     setDeletingConversation(true)
     const deleted = await deleteConversation(conversationToDelete.id)
     setDeletingConversation(false)
-    if (deleted) setConversationToDelete(null)
+    if (deleted) {
+      setConversationMeta((metadata) => {
+        const { [conversationToDelete.id]: _deleted, ...remaining } = metadata
+        return remaining
+      })
+      setConversationToDelete(null)
+    }
+  }
+
+  const flash = (message) => {
+    window.clearTimeout(toastTimeoutRef.current)
+    setToast(message)
+    toastTimeoutRef.current = window.setTimeout(() => setToast(""), 2600)
+  }
+
+  const handleRenameConversation = (id, title) => {
+    setConversationMeta((metadata) => ({
+      ...metadata,
+      [id]: { ...metadata[id], title }
+    }))
+    flash("Chat renamed")
+  }
+
+  const handleTogglePinConversation = (id) => {
+    setConversationMeta((metadata) => ({
+      ...metadata,
+      [id]: { ...metadata[id], pinned: !metadata[id]?.pinned }
+    }))
+  }
+
+  const handleOpenProfile = () => {
+    setProfileDraft(displayName || user?.name || "")
+    setModal("profile")
+  }
+
+  const handleSaveProfile = () => {
+    const name = profileDraft.trim()
+    if (!name) return
+    setDisplayName(name)
+    setModal(null)
+    flash("Profile updated")
+  }
+
+  const handleThemeChange = (nextTheme) => {
+    if (nextTheme !== theme) toggleTheme()
   }
 
   const handleLogout = () => navigate("/logout")
 
-  const firstName = user?.name?.split(" ")[0] || "friend"
+  const lastMessage = activeConversation?.messages[activeConversation.messages.length - 1]
+  const status = sending
+    ? lastMessage?.role === "assistant"
+      ? "Writing…"
+      : "Thinking…"
+    : "Ready"
 
   return (
     <div className="app ember-chat" ref={pageRef}>
-      <svg aria-hidden="true" height="0" style={{ position: "absolute" }} width="0">
-        <defs>
-          <linearGradient id="ember-chat-flame" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0" stopColor="#9E2A47" />
-            <stop offset="1" stopColor="#D47A8E" />
-          </linearGradient>
-        </defs>
-      </svg>
-
       <ConversationSidebar
         activeId={activeId}
         className={`${sidebarOpen ? "open" : ""} ${sidebarCollapsed ? "hide" : ""}`}
-        conversations={items}
+        conversations={displayItems}
+        displayName={displayName}
+        disabled={sending}
         onClose={closeSidebar}
         onDeleteConversation={handleDeleteConversation}
         onLogout={handleLogout}
         onNewConversation={handleNewConversation}
+        onOpenProfile={handleOpenProfile}
+        onOpenSettings={() => setModal("settings")}
         onOpenSidebar={openSidebar}
+        onRenameConversation={handleRenameConversation}
         onSelectConversation={handleSelectConversation}
+        onTogglePinConversation={handleTogglePinConversation}
         user={user}
       />
       <button
@@ -248,31 +353,43 @@ export default function ChatPage() {
             title="Open sidebar"
             type="button"
           >
-            <Menu size={20} />
+            <svg
+              aria-hidden="true"
+              height="18"
+              viewBox="0 0 18 18"
+              width="18"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="1.5"
+            >
+              <rect height="11" rx="2.5" width="13" x="2.5" y="3.5" />
+              <path d="M7 3.5v11" />
+            </svg>
           </button>
-          <span className="title">{activeConversation?.title || "Ember"}</span>
+          <EmberLogo active={sending} />
+          <h1 className="title">{displayedConversation?.title || "New chat"}</h1>
+          <span className="status">{status}</span>
         </header>
 
         <div className="scroll">
           {activeConversation?.messages.length ? (
             <>
-              <MessageThread conversation={activeConversation} typing={sending} />
+              <MessageThread conversation={displayedConversation} typing={sending} />
               <div className="bottom-anchor" ref={bottomRef} />
             </>
           ) : (
-            <section className="hero">
-              <div className="flame"><Flame size={28} /></div>
-              <p className="eyebrow chat-intro">Ember AI</p>
-              <h1 className="chat-intro">What’s on your mind, {firstName}?</h1>
-              <p className="sub chat-intro">
-                Ask anything, think out loud, or start something new. I’m here when you’re ready.
+            <section className="hero hello">
+              <h2 className="chat-intro">What are we building today?</h2>
+              <p className="chat-intro">
+                Ask a question, paste some code, or think out loud. Your chats are saved in the sidebar.
               </p>
-              <div className="cards">
+              <div className="cards starters">
                 {suggestions.map((suggestion) => (
                   <button
-                    className="card suggestion-card"
+                    className="card starter suggestion-card"
                     key={suggestion.title}
-                    onClick={() => setDraft(suggestion.prompt)}
+                    onClick={() => handleSend(suggestion.prompt)}
                     type="button"
                   >
                     <b>{suggestion.title}</b>
@@ -287,35 +404,34 @@ export default function ChatPage() {
         <div className="dock-area">
           {conversationError && <p className="chat-error" role="alert">{conversationError}</p>}
           {authError && <p className="chat-error" role="alert">{authError}</p>}
-          <ChatComposer draft={draft} onDraftChange={setDraft} onSend={handleSend} disabled={sending} />
+          <ChatComposer
+            draft={draft}
+            focusToken={newConversationTransition}
+            onDraftChange={setDraft}
+            onSend={handleSend}
+            disabled={sending}
+          />
         </div>
       </main>
 
       {conversationToDelete && (
-        <div
-          className="modal"
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !deletingConversation) {
+        <Modal
+          onClose={() => {
+            if (!deletingConversation) {
               setConversationToDelete(null)
               clearError()
             }
           }}
+          title="Delete conversation"
         >
-          <section
-            aria-describedby="delete-conversation-description"
-            aria-labelledby="delete-conversation-title"
-            aria-modal="true"
-            className="dlg"
-            role="dialog"
-          >
-            <h2 id="delete-conversation-title">Delete conversation?</h2>
-            <p id="delete-conversation-description">
-              “{conversationToDelete.title}” and its message history will be permanently deleted.
-            </p>
-            {conversationError && <p className="chat-error" role="alert">{conversationError}</p>}
-            <div className="acts">
+          <h3>Delete this chat?</h3>
+          <p className="sub">
+            “{conversationToDelete.title}” and all of its messages will be permanently removed.
+          </p>
+          {conversationError && <p className="chat-error" role="alert">{conversationError}</p>}
+          <div className="actions">
               <button
-                className="b2"
+                className="btn"
                 disabled={deletingConversation}
                 onClick={() => {
                   setConversationToDelete(null)
@@ -326,17 +442,79 @@ export default function ChatPage() {
                 Cancel
               </button>
               <button
-                className="b1"
+                className="btn solid"
                 disabled={deletingConversation}
                 onClick={confirmDeleteConversation}
                 type="button"
               >
-                {deletingConversation ? "Deleting…" : "Delete"}
+                {deletingConversation ? "Deleting..." : "Delete"}
               </button>
             </div>
-          </section>
-        </div>
+        </Modal>
       )}
+
+      {modal === "profile" && (
+        <Modal onClose={() => setModal(null)} title="Edit profile">
+          <h3>Edit profile</h3>
+          <label className="field">
+            Display name
+            <span className="in">
+              <input
+                autoFocus
+                maxLength={100}
+                onChange={(event) => setProfileDraft(event.target.value)}
+                value={profileDraft}
+              />
+            </span>
+          </label>
+          <label className="field">
+            Email
+            <span className="in">
+              <input readOnly value={user?.email || ""} />
+            </span>
+          </label>
+          <div className="actions">
+            <button className="btn" onClick={() => setModal(null)} type="button">Cancel</button>
+            <button
+              className="btn solid"
+              disabled={!profileDraft.trim()}
+              onClick={handleSaveProfile}
+              type="button"
+            >
+              Save changes
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {modal === "settings" && (
+        <Modal onClose={() => setModal(null)} title="Settings">
+          <h3>Settings</h3>
+          <div className="set">
+            <div>
+              Theme
+              <small>Choose how Ember looks</small>
+            </div>
+            <div className="seg">
+              {["light", "dark"].map((option) => (
+                <button
+                  aria-pressed={theme === option}
+                  key={option}
+                  onClick={() => handleThemeChange(option)}
+                  type="button"
+                >
+                  {option[0].toUpperCase() + option.slice(1)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="actions">
+            <button className="btn solid" onClick={() => setModal(null)} type="button">Done</button>
+          </div>
+        </Modal>
+      )}
+
+      {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   )
 }

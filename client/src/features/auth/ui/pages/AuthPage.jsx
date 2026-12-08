@@ -29,45 +29,64 @@ export default function AuthPage() {
 
   return (
     <main className="lg-page">
-      <section aria-labelledby="auth-title" className="lg-col">
+      <section aria-label="About Ember" className="lg-art">
         <NavLink aria-label="Ember home" className="lg-home-link" to="/">
           <Logo />
         </NavLink>
-        <h1 className="lg-title" id="auth-title">
-          {isRegister
-            ? <>Start your first<br />conversation.</>
-            : <>Your ideas,<br />ignited.</>}
-        </h1>
-        <p className="lg-sub">
-          {isRegister
-            ? "Create your Ember account and bring your questions, drafts and half-formed ideas."
-            : "Ember is a thoughtful AI that helps you write, plan and solve problems, one conversation at a time."}
-        </p>
+        <div className="lg-art-copy">
+          <h2>Think out loud.<br />Ember keeps up.</h2>
+          <p>A calm, focused place to ask, build and plan, with every conversation saved.</p>
+        </div>
+      </section>
 
-        <AuthForm
-          busy={busy}
-          error={error}
-          key={mode}
-          mode={mode}
-          onClearError={clearError}
-          onSubmit={submit}
-        />
+      <section aria-labelledby="auth-title" className="lg-main">
+        <div className="lg-col">
+          <h1 className="lg-title" id="auth-title">
+            {isRegister ? "Create your account" : "Welcome back"}
+          </h1>
+          <p className="lg-sub">
+            {isRegister ? "Start chatting with Ember." : "Sign in to continue to Ember."}
+          </p>
 
-        <p className="lg-new">
-          {isRegister ? "Already have an account?" : "New to Ember?"}{" "}
-          <button
-            className="lg-link"
-            onClick={() => switchMode(isRegister ? "login" : "register")}
-            type="button"
-          >
-            {isRegister ? "Log in" : "Create an account"}
-          </button>
-        </p>
-        <p className="lg-fine">
-          {isRegister
-            ? "By creating an account, you agree to Ember’s Terms and Privacy Policy."
-            : "By continuing, you agree to keep this a kind and thoughtful space."}
-        </p>
+          <div aria-label="Account type" className="lg-seg" role="tablist">
+            <button
+              aria-selected={!isRegister}
+              onClick={() => switchMode("login")}
+              role="tab"
+              type="button"
+            >
+              Sign in
+            </button>
+            <button
+              aria-selected={isRegister}
+              onClick={() => switchMode("register")}
+              role="tab"
+              type="button"
+            >
+              Create account
+            </button>
+          </div>
+
+          <AuthForm
+            busy={busy}
+            error={error}
+            key={mode}
+            mode={mode}
+            onClearError={clearError}
+            onSubmit={submit}
+          />
+
+          <p className="lg-new">
+            {isRegister ? "Already have an account?" : "New to Ember?"}{" "}
+            <button
+              className="lg-link"
+              onClick={() => switchMode(isRegister ? "login" : "register")}
+              type="button"
+            >
+              {isRegister ? "Sign in" : "Create one"}
+            </button>
+          </p>
+        </div>
       </section>
     </main>
   )

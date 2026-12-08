@@ -1,17 +1,20 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom"
 import ChatPage from "./features/conversation/ui/pages/ChatPage.jsx"
 import { useAuth } from "./features/auth/hooks/useAuth.js"
 import AuthPage from "./features/auth/ui/pages/AuthPage.jsx"
 import LogoutPage from "./features/auth/ui/pages/LogoutPage.jsx"
 import AppLoader from "./features/auth/ui/AppLoader.jsx"
-import LandingPage from "./features/landing/LandingPage.jsx"
 
 export default function App() {
   const { status, restoreSession } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const handledInitialConversationRoute = useRef(false)
+  // `ready` flips once, after the first session check. Login/register later set status back to
+  // "loading", but that must not unmount the auth page or bring the loader back.
+  const [ready, setReady] = useState(false)
+  const [loaderDone, setLoaderDone] = useState(false)
 
   useEffect(() => {
     restoreSession()
@@ -26,19 +29,23 @@ export default function App() {
     }
   }, [location.pathname, navigate, status])
 
-  if (status === "loading") {
-    return <AppLoader />
-  }
+  useEffect(() => {
+    if (status !== "loading") setReady(true)
+  }, [status])
 
   return (
-    <Routes>
-      <Route path="/auth" element={status === "authenticated" ? <Navigate to="/conversation/" replace /> : <AuthPage />} />
-      <Route path="/logout" element={status === "authenticated" ? <LogoutPage /> : <Navigate to="/" replace />} />
-      <Route path="/" element={status === "authenticated" ? <Navigate to="/conversation/new" replace /> : <LandingPage />} />
-      <Route path="/home" element={<LandingPage />} />
-      <Route path="/conversation/new" element={status === "authenticated" ? <ChatPage /> : <Navigate to="/auth" replace />} />
-      <Route path="/conversation/:conversationId" element={status === "authenticated" ? <ChatPage /> : <Navigate to="/auth" replace />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      {ready && (
+        <Routes>
+          <Route path="/auth" element={status === "authenticated" ? <Navigate to="/conversation/" replace /> : <AuthPage />} />
+          <Route path="/logout" element={status === "authenticated" ? <LogoutPage /> : <Navigate to="/" replace />} />
+          <Route path="/" element={status === "authenticated" ? <Navigate to="/conversation/new" replace /> : <AuthPage />} />
+          <Route path="/conversation/new" element={status === "authenticated" ? <ChatPage /> : <Navigate to="/auth" replace />} />
+          <Route path="/conversation/:conversationId" element={status === "authenticated" ? <ChatPage /> : <Navigate to="/auth" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      )}
+      {!loaderDone && <AppLoader onDone={() => setLoaderDone(true)} ready={ready} />}
+    </>
   )
 }

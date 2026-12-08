@@ -1,35 +1,33 @@
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Manrope:wght@400;500;600;700&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   /* Palette (space-separated RGB so Tailwind's /alpha works) */
-  --canvas: 250 249 247;
-  --surface: 255 254 252;
-  --sidebar: 247 246 243;
-  --panel: 241 239 235;
-  --line: 229 226 220;
-  --user-bubble: 242 240 235;
-  --ink: 39 40 38;
-  --ink-muted: 112 112 108;
-  --ink-faint: 149 148 142;
-  --jules: 116 125 96;
-  --jules-dark: 88 97 70;
-  --sage: 104 116 89;
+  --canvas: 255 255 255;
+  --surface: 255 255 255;
+  --sidebar: 246 246 246;
+  --panel: 240 240 240;
+  --line: 228 228 228;
+  --user-bubble: 240 240 240;
+  --ink: 0 0 0;
+  --ink-muted: 105 105 105;
+  --ink-faint: 130 130 130;
+  --jules: 0 0 0;
+  --jules-dark: 35 35 35;
+  --sage: 0 0 0;
 
   /* Text/icons that sit on top of --sage or --jules fills */
   --on-accent: 255 255 255;
 
   /* Theme-dependent effects (previously hardcoded) */
-  --shadow-soft: 0 16px 44px rgb(48 62 46 / 0.12);
-  --shadow-composer: 0 8px 32px rgb(25 35 25 / 0.06);
-  --shadow-composer-focus: 0 10px 36px rgb(25 35 25 / 0.09);
-  --focus-ring: 0 0 0 4px rgb(var(--jules) / 0.1);
-  --selection: 102 123 99;
+  --shadow-soft: 0 16px 44px rgb(0 0 0 / 0.08);
+  --shadow-composer: 0 8px 32px rgb(0 0 0 / 0.06);
+  --shadow-composer-focus: 0 10px 36px rgb(0 0 0 / 0.09);
+  --focus-ring: 0 0 0 3px rgb(var(--jules) / 0.12);
+  --selection: 0 0 0;
   --selection-alpha: 1;
   --selection-text: 255 255 255;
 
@@ -46,29 +44,29 @@
 }
 
 :root.dark {
-  --canvas: 16 19 18;
-  --surface: 24 29 27;
-  --sidebar: 19 24 22;
-  --panel: 31 39 34;
-  --line: 47 57 50;
-  --user-bubble: 38 48 41;
-  --ink: 232 237 232;
-  --ink-muted: 163 172 164;
-  --ink-faint: 138 150 140; /* nudged up so small text clears 4.5:1 on --panel */
-  --jules: 163 187 155;
-  --jules-dark: 183 204 176;
-  --sage: 106 132 102;
+  --canvas: 0 0 0;
+  --surface: 13 13 13;
+  --sidebar: 13 13 13;
+  --panel: 24 24 24;
+  --line: 38 38 38;
+  --user-bubble: 24 24 24;
+  --ink: 255 255 255;
+  --ink-muted: 160 160 160;
+  --ink-faint: 135 135 135;
+  --jules: 255 255 255;
+  --jules-dark: 225 225 225;
+  --sage: 255 255 255;
 
-  --on-accent: 16 19 18;
+  --on-accent: 0 0 0;
 
   /* Dark surfaces need black, deeper shadows and a stronger focus ring */
   --shadow-soft: 0 16px 44px rgb(0 0 0 / 0.45);
   --shadow-composer: 0 8px 32px rgb(0 0 0 / 0.4);
   --shadow-composer-focus: 0 10px 36px rgb(0 0 0 / 0.55);
   --focus-ring: 0 0 0 4px rgb(var(--jules) / 0.22);
-  --selection: 163 187 155;
+  --selection: 255 255 255;
   --selection-alpha: 0.35;
-  --selection-text: 232 237 232;
+  --selection-text: 255 255 255;
 
   color-scheme: dark;
 }
@@ -407,6 +405,7 @@ button {
     opacity: 0;
     transform: translateY(8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -414,6 +413,7 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -425,25 +425,19 @@ button {
 }
 
 .lg-page {
-  --canvas: #0B0708;
-  --surface: #170E11;
-  --accent: #9E2A47;
-  --highlight: #D47A8E;
-  --text: #F7ECEE;
-  --muted: rgba(247, 236, 238, 0.66);
-  --line: rgba(247, 236, 238, 0.16);
-
+  --auth-bg: #fff;
+  --auth-surface: #fff;
+  --auth-text: #000;
+  --auth-muted: #6b6b6b;
+  --auth-line: #e4e4e4;
+  --auth-accent: #000;
   box-sizing: border-box;
   min-height: 100dvh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 40px 24px;
-  font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: var(--text);
-  background:
-    linear-gradient(rgba(11, 7, 8, 0.3), rgba(11, 7, 8, 0.3)),
-    var(--canvas) url("/ember-login-background.jpg") center bottom / cover no-repeat;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  color: var(--auth-text);
+  background: var(--auth-bg);
+  font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 .lg-page *,
@@ -452,10 +446,65 @@ button {
   box-sizing: inherit;
 }
 
+.lg-art {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100%;
+  overflow: hidden;
+  position: relative;
+  background: #000;
+  color: #fff;
+  padding: 44px;
+}
+
+.lg-art .lg-logo {
+  filter: grayscale(1);
+}
+
+.lg-art-copy {
+  position: relative;
+  max-width: 520px;
+  margin: auto 0;
+  padding: 48px 0;
+}
+
+.lg-art-copy h2 {
+  max-width: 12ch;
+  margin: 0;
+  font-family: "Newsreader", Georgia, serif;
+  font-size: clamp(42px, 5vw, 64px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+}
+
+.lg-art-copy p {
+  max-width: 38ch;
+  margin: 16px 0 0;
+  color: rgb(255 255 255 / 0.68);
+  font-size: 15px;
+}
+
+:root.dark .lg-page {
+  --auth-bg: #000;
+  --auth-surface: #0d0d0d;
+  --auth-text: #fff;
+  --auth-muted: #999;
+  --auth-line: #282828;
+  --auth-accent: #fff;
+}
+
+.lg-main {
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+}
+
 .lg-col {
   width: 100%;
-  max-width: 400px;
-  text-align: center;
+  max-width: 380px;
+  text-align: left;
   animation: lg-rise 0.7s ease both;
 }
 
@@ -464,6 +513,7 @@ button {
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -473,14 +523,13 @@ button {
 .lg-logo {
   display: block;
   width: auto;
-  height: 44px;
-  margin: 0 auto 44px;
+  height: 38px;
+  margin: 0;
 }
 
 .lg-home-link {
   display: block;
   width: fit-content;
-  margin: 0 auto;
 }
 
 .lg-home-link:hover {
@@ -488,20 +537,18 @@ button {
 }
 
 .lg-title {
-  margin: 0 0 16px;
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: clamp(46px, 9vw, 60px);
+  margin: 0 0 8px;
+  font-family: "Newsreader", Georgia, serif;
+  font-size: clamp(36px, 5vw, 48px);
   font-weight: 400;
-  line-height: 1.02;
-  letter-spacing: -0.015em;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
 }
 
 .lg-sub {
-  max-width: 340px;
-  margin: 0 auto 40px;
-  color: var(--muted);
-  font-size: 16px;
-  line-height: 1.55;
+  margin: 0 0 26px;
+  color: var(--auth-muted);
+  font-size: 15px;
 }
 
 .lg-form {
@@ -509,38 +556,27 @@ button {
   gap: 12px;
 }
 
-.lg-google {
+.lg-seg {
   display: flex;
-  width: 100%;
-  height: 52px;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--text);
-  color: #170E11;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: not-allowed;
-  opacity: 0.88;
+  gap: 2px;
+  margin-bottom: 4px;
+  border: 1px solid var(--auth-line);
+  border-radius: 10px;
+  padding: 3px;
 }
 
-.lg-divider {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  color: rgba(247, 236, 238, 0.5);
+.lg-seg button {
+  flex: 1;
+  border-radius: 7px;
+  padding: 7px 10px;
+  color: var(--auth-muted);
+  font: inherit;
   font-size: 13px;
 }
 
-.lg-divider::before,
-.lg-divider::after {
-  height: 1px;
-  flex: 1;
-  background: var(--line);
-  content: "";
+.lg-seg button[aria-selected="true"] {
+  background: var(--auth-accent);
+  color: var(--auth-bg);
 }
 
 .lg-field {
@@ -549,23 +585,15 @@ button {
   text-align: left;
 }
 
-.lg-label {
-  display: block;
-  margin: 0 2px 8px;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-}
-
 .lg-input {
   width: 100%;
-  height: 52px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  height: 48px;
+  border: 1px solid var(--auth-line);
+  border-radius: 10px;
   outline: none;
-  background: rgba(247, 236, 238, 0.05);
-  padding: 0 16px;
-  color: var(--text);
+  background: var(--auth-surface);
+  padding: 0 14px;
+  color: var(--auth-text);
   font: inherit;
   font-size: 15px;
   text-align: left;
@@ -573,16 +601,16 @@ button {
 }
 
 .lg-input::placeholder {
-  color: rgba(247, 236, 238, 0.42);
+  color: var(--auth-muted);
 }
 
 .lg-input:hover {
-  border-color: rgba(247, 236, 238, 0.28);
+  border-color: var(--auth-muted);
 }
 
 .lg-input:focus-visible {
-  border-color: var(--highlight);
-  box-shadow: 0 0 0 3px rgba(212, 122, 142, 0.24);
+  border-color: var(--auth-accent);
+  box-shadow: 0 0 0 3px rgb(127 127 127 / 0.18);
 }
 
 .lg-input-wrap {
@@ -605,33 +633,33 @@ button {
   border: 0;
   border-radius: 10px;
   background: none;
-  color: var(--muted);
+  color: var(--auth-muted);
   cursor: pointer;
 }
 
 .lg-toggle:hover {
-  color: var(--text);
+  color: var(--auth-text);
 }
 
 .lg-hint {
   display: block;
   margin: 8px 2px 0;
-  color: var(--muted);
+  color: var(--auth-muted);
   font-size: 12px;
   line-height: 1.5;
 }
 
 .lg-btn {
   width: 100%;
-  height: 52px;
-  margin-top: 0;
+  height: 48px;
+  margin-top: 2px;
   border: 0;
-  border-radius: 12px;
-  background: var(--accent);
-  color: var(--text);
+  border-radius: 10px;
+  background: var(--auth-accent);
+  color: var(--auth-bg);
   font: inherit;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: filter 0.2s, transform 0.1s;
 }
@@ -649,28 +677,11 @@ button {
   opacity: 0.75;
 }
 
-.lg-who {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 0;
-  padding: 0 4px;
-  color: var(--muted);
-  font-size: 15px;
-}
-
-.lg-who span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .lg-link {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--highlight);
+  color: var(--auth-text);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -684,107 +695,68 @@ button {
 
 .lg-error {
   margin: 0;
-  color: #F08BA0;
+  color: #b42318;
   font-size: 13px;
   line-height: 1.5;
   text-align: left;
 }
 
 .lg-new {
-  margin: 28px 0 0;
-  color: var(--muted);
+  margin: 22px 0 0;
+  color: var(--auth-muted);
   font-size: 14px;
-}
-
-.lg-fine {
-  max-width: 330px;
-  margin: 18px auto 0;
-  color: rgba(247, 236, 238, 0.5);
-  font-size: 13px;
-  line-height: 1.55;
 }
 
 .lg-toggle:focus-visible,
 .lg-link:focus-visible,
 .lg-btn:focus-visible {
-  outline: 2px solid var(--highlight);
+  outline: 2px solid var(--auth-accent);
   outline-offset: 2px;
 }
 
 .al-page {
   box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 28px;
+  gap: 34px;
   padding: env(safe-area-inset-top, 0px) 24px env(safe-area-inset-bottom, 0px);
-  font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: rgba(247, 236, 238, 0.66);
-  background:
-    linear-gradient(rgba(11, 7, 8, 0.35), rgba(11, 7, 8, 0.35)),
-    #0B0708 url("/ember-login-background.jpg") center bottom / cover no-repeat;
+  font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: rgb(var(--ink-muted));
+  background: rgb(var(--canvas));
 }
 
-.al-mark {
+.al-fire {
   position: relative;
   display: grid;
-  width: 72px;
-  height: 104px;
-  place-items: end center;
-}
-
-.al-glow {
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  width: 220px;
-  height: 220px;
-  margin-left: -110px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(158, 42, 71, 0.5), rgba(158, 42, 71, 0) 65%);
-  pointer-events: none;
-  animation: al-breathe 2.6s ease-in-out infinite;
+  place-items: center;
+  width: 150px;
+  height: 190px;
 }
 
 .al-flame {
   position: relative;
-  width: 72px;
+  display: block;
+  width: 78px;
   height: auto;
-  transform-origin: 50% 100%;
-  animation: al-flicker 2.6s ease-in-out infinite;
+  color: rgb(var(--ink));
 }
 
-.al-spark {
+.al-halo {
   position: absolute;
-  bottom: 40px;
-  width: 4px;
-  height: 4px;
+  left: 50%;
+  top: 50%;
+  width: 130px;
+  height: 130px;
+  margin: -65px 0 0 -65px;
+  border: 1.5px solid rgb(var(--ink));
   border-radius: 50%;
-  background: #D47A8E;
   opacity: 0;
-  animation: al-rise 2.8s ease-out infinite;
-}
-
-.al-spark--1 {
-  left: 12px;
-  animation-delay: 0s;
-}
-
-.al-spark--2 {
-  left: 54px;
-  width: 3px;
-  height: 3px;
-  animation-delay: 0.9s;
-}
-
-.al-spark--3 {
-  left: 34px;
-  width: 2px;
-  height: 2px;
-  background: #F7ECEE;
-  animation-delay: 1.8s;
 }
 
 .al-label {
@@ -794,46 +766,12 @@ button {
   letter-spacing: 0.01em;
 }
 
-@keyframes al-breathe {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(0.92);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.08);
-  }
-}
-
-@keyframes al-flicker {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-  45% {
-    transform: scale(1.03, 1.06);
-  }
-  70% {
-    transform: scale(0.99, 1.02);
-  }
-}
-
-@keyframes al-rise {
-  0% {
-    opacity: 0;
-    transform: translateY(0);
-  }
-  15% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-72px);
-  }
+.al-dots i {
+  font-style: normal;
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .lg-page *,
   .lg-page *::before,
   .lg-page *::after {
@@ -841,32 +779,19 @@ button {
     animation: none !important;
   }
 
-  .al-glow,
-  .al-flame,
-  .al-spark {
-    animation: none;
-  }
-
-  .al-glow {
-    opacity: 0.8;
-  }
-
-  .al-spark {
-    display: none;
-  }
 }
 
 .ember-chat.app {
-  --canvas: #0B0708;
-  --surface: #170E11;
-  --accent: #9E2A47;
-  --highlight: #D47A8E;
-  --text: #F7ECEE;
-  --muted: rgba(247, 236, 238, 0.66);
-  --faint: rgba(247, 236, 238, 0.46);
-  --line: rgba(247, 236, 238, 0.16);
-  --panel: rgba(247, 236, 238, 0.06);
-  --bubble: #2A141B;
+  --canvas: #fff;
+  --surface: #fff;
+  --accent: #000;
+  --highlight: #000;
+  --text: #000;
+  --muted: #6b6b6b;
+  --faint: #858585;
+  --line: #e4e4e4;
+  --panel: #f0f0f0;
+  --bubble: #f0f0f0;
 
   position: relative;
   display: flex;
@@ -874,12 +799,25 @@ button {
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
-  background:
-    radial-gradient(900px 500px at 70% -10%, rgba(158, 42, 71, 0.22), transparent 60%),
-    var(--canvas);
+  background: var(--canvas);
   color: var(--text);
+  color-scheme: light;
+  font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+:root.dark .ember-chat.app {
+  --canvas: #000;
+  --surface: #0d0d0d;
+  --accent: #fff;
+  --highlight: #fff;
+  --text: #fff;
+  --muted: #a0a0a0;
+  --faint: #878787;
+  --line: #262626;
+  --panel: #181818;
+  --bubble: #181818;
+
   color-scheme: dark;
-  font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 .ember-chat *,
@@ -922,7 +860,7 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: "Instrument Serif", Georgia, serif;
+  font-family: "Newsreader", Georgia, serif;
   font-size: 28px;
 }
 
@@ -983,10 +921,10 @@ button {
 }
 
 .ember-chat kbd {
-  border: 1px solid rgba(247, 236, 238, 0.25);
+  border: 1px solid var(--line);
   border-radius: 6px;
   padding: 2px 6px;
-  color: rgba(247, 236, 238, 0.7);
+  color: var(--muted);
   font: inherit;
   font-size: 12px;
 }
@@ -1003,14 +941,14 @@ button {
   margin-top: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(247, 236, 238, 0.05);
+  background: var(--surface);
   padding: 0 10px 0 12px;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .ember-chat .search:focus-within {
   border-color: var(--highlight);
-  box-shadow: 0 0 0 3px rgba(212, 122, 142, 0.24);
+  box-shadow: 0 0 0 3px rgb(127 127 127 / 0.15);
 }
 
 .ember-chat .search-icon {
@@ -1031,7 +969,7 @@ button {
 }
 
 .ember-chat .search input::placeholder {
-  color: rgba(247, 236, 238, 0.42);
+  color: var(--faint);
 }
 
 .ember-chat .lh {
@@ -1086,7 +1024,7 @@ button {
 }
 
 .ember-chat .link.on {
-  background: rgba(158, 42, 71, 0.28);
+  background: var(--panel);
   color: var(--text);
   font-weight: 600;
 }
@@ -1100,8 +1038,8 @@ button {
   transform: translateY(-50%);
   border: 0;
   border-radius: 8px;
-  background: rgba(240, 139, 160, 0.14);
-  color: #F08BA0;
+  background: var(--panel);
+  color: var(--muted);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -1117,8 +1055,8 @@ button {
 }
 
 .ember-chat .del:hover {
-  background: #C93A5C;
-  color: #fff;
+  background: var(--accent);
+  color: var(--canvas);
 }
 
 .ember-chat .empty {
@@ -1187,7 +1125,7 @@ button {
 .ember-chat .top .title {
   overflow: hidden;
   color: var(--muted);
-  font-family: "Instrument Serif", Georgia, serif;
+  font-family: "Newsreader", Georgia, serif;
   font-size: 22px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1226,7 +1164,7 @@ button {
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
-  box-shadow: 0 0 40px rgba(158, 42, 71, 0.35);
+  box-shadow: 0 0 40px rgb(0 0 0 / 0.08);
 }
 
 .ember-chat .eyebrow {
@@ -1241,7 +1179,7 @@ button {
 .ember-chat h1 {
   max-width: 680px;
   margin: 0;
-  font-family: "Instrument Serif", Georgia, serif;
+  font-family: "Newsreader", Georgia, serif;
   font-size: clamp(44px, 8vw, 68px);
   font-weight: 400;
   letter-spacing: -0.015em;
@@ -1267,7 +1205,7 @@ button {
 .ember-chat .card {
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(247, 236, 238, 0.04);
+  background: var(--surface);
   padding: 16px 18px;
   text-align: left;
   transition: border-color 0.2s, background 0.2s, transform 0.2s;
@@ -1276,7 +1214,7 @@ button {
 .ember-chat .card:hover {
   transform: translateY(-2px);
   border-color: var(--highlight);
-  background: rgba(212, 122, 142, 0.08);
+  background: var(--panel);
 }
 
 .ember-chat .card b {
@@ -1321,6 +1259,7 @@ button {
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -1342,7 +1281,7 @@ button {
 .ember-chat .bot {
   min-width: 0;
   padding-top: 2px;
-  color: rgba(247, 236, 238, 0.86);
+  color: var(--text);
   font-size: 15.5px;
   line-height: 1.7;
 }
@@ -1354,11 +1293,11 @@ button {
   padding: 0;
 }
 
-.ember-chat .msg:not(.user) .md > :first-child {
+.ember-chat .msg:not(.user) .md> :first-child {
   margin-top: 0;
 }
 
-.ember-chat .msg:not(.user) .md > :last-child {
+.ember-chat .msg:not(.user) .md> :last-child {
   margin-bottom: 0;
 }
 
@@ -1368,39 +1307,58 @@ button {
   height: 1.1em;
   margin-left: 3px;
   vertical-align: -0.2em;
-  background: var(--highlight, #D47A8E);
+  background: var(--highlight);
   animation: ember-chat-caret-blink 1s steps(2) infinite;
 }
 
 @keyframes ember-chat-caret-blink {
-  50% { opacity: 0; }
+  50% {
+    opacity: 0;
+  }
 }
 
 .ember-chat .md {
   overflow-wrap: anywhere;
-  color: var(--text, #F7ECEE);
+  color: var(--text);
   font-size: 16px;
   line-height: 1.7;
 }
 
-.ember-chat .md > :first-child { margin-top: 0; }
-.ember-chat .md > :last-child { margin-bottom: 0; }
-.ember-chat .md p { margin: 0 0 14px; }
+.ember-chat .md> :first-child {
+  margin-top: 0;
+}
+
+.ember-chat .md> :last-child {
+  margin-bottom: 0;
+}
+
+.ember-chat .md p {
+  margin: 0 0 14px;
+}
 
 .ember-chat .md h1,
 .ember-chat .md h2,
 .ember-chat .md h3,
 .ember-chat .md h4 {
   margin: 26px 0 12px;
-  font-family: "Instrument Serif", Georgia, serif;
+  font-family: "Newsreader", Georgia, serif;
   font-weight: 400;
   letter-spacing: -0.01em;
   line-height: 1.2;
 }
 
-.ember-chat .md h1 { font-size: 30px; }
-.ember-chat .md h2 { font-size: 25px; }
-.ember-chat .md h3 { font-size: 21px; }
+.ember-chat .md h1 {
+  font-size: 30px;
+}
+
+.ember-chat .md h2 {
+  font-size: 25px;
+}
+
+.ember-chat .md h3 {
+  font-size: 21px;
+}
+
 .ember-chat .md h4 {
   font-family: inherit;
   font-size: 17px;
@@ -1413,39 +1371,53 @@ button {
   padding-left: 24px;
 }
 
-.ember-chat .md li { margin: 4px 0; }
-.ember-chat .md li::marker { color: rgba(247, 236, 238, 0.45); }
-.ember-chat .md li > p { margin: 0 0 6px; }
-.ember-chat .md strong { color: #fff; font-weight: 600; }
+.ember-chat .md li {
+  margin: 4px 0;
+}
+
+.ember-chat .md li::marker {
+  color: var(--muted);
+}
+
+.ember-chat .md li>p {
+  margin: 0 0 6px;
+}
+
+.ember-chat .md strong {
+  color: var(--text);
+  font-weight: 600;
+}
 
 .ember-chat .md a {
-  color: #D47A8E;
+  color: var(--text);
   text-decoration: underline;
-  text-decoration-color: rgba(212, 122, 142, 0.4);
+  text-decoration-color: var(--muted);
   text-underline-offset: 3px;
 }
 
-.ember-chat .md a:hover { text-decoration-color: #D47A8E; }
+.ember-chat .md a:hover {
+  text-decoration-color: var(--text);
+}
 
 .ember-chat .md blockquote {
   margin: 0 0 14px;
-  border-left: 2px solid #9E2A47;
+  border-left: 2px solid var(--line);
   padding: 2px 0 2px 16px;
-  color: rgba(247, 236, 238, 0.75);
+  color: var(--muted);
 }
 
 .ember-chat .md hr {
   margin: 22px 0;
   border: 0;
-  border-top: 1px solid rgba(247, 236, 238, 0.12);
+  border-top: 1px solid var(--line);
 }
 
 .ember-chat .md .inline-code {
-  border: 1px solid rgba(247, 236, 238, 0.08);
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: rgba(247, 236, 238, 0.08);
+  background: var(--panel);
   padding: 2px 6px;
-  color: #F2C3CE;
+  color: var(--text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.88em;
 }
@@ -1461,7 +1433,7 @@ button {
 .ember-chat .md .table-wrap {
   overflow-x: auto;
   margin: 0 0 16px;
-  border: 1px solid rgba(247, 236, 238, 0.12);
+  border: 1px solid var(--line);
   border-radius: 12px;
 }
 
@@ -1473,45 +1445,47 @@ button {
 
 .ember-chat .md th,
 .ember-chat .md td {
-  border-bottom: 1px solid rgba(247, 236, 238, 0.1);
+  border-bottom: 1px solid var(--line);
   padding: 10px 14px;
   text-align: left;
   vertical-align: top;
 }
 
 .ember-chat .md th {
-  background: rgba(247, 236, 238, 0.04);
+  background: var(--panel);
   font-weight: 600;
 }
 
-.ember-chat .md tr:last-child td { border-bottom: 0; }
+.ember-chat .md tr:last-child td {
+  border-bottom: 0;
+}
 
 .ember-chat .md .code-block {
   overflow: hidden;
   margin: 0 0 16px;
-  border: 1px solid rgba(247, 236, 238, 0.1);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #120A0D;
+  background: var(--surface);
 }
 
 .ember-chat .md .code-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(247, 236, 238, 0.08);
-  background: rgba(247, 236, 238, 0.04);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
   padding: 8px 10px 8px 16px;
-  color: rgba(247, 236, 238, 0.6);
+  color: var(--muted);
   font-size: 12.5px;
 }
 
 .ember-chat .md .code-copy {
   height: 28px;
-  border: 1px solid rgba(247, 236, 238, 0.14);
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: none;
   padding: 0 12px;
-  color: rgba(247, 236, 238, 0.75);
+  color: var(--muted);
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
@@ -1519,17 +1493,22 @@ button {
 }
 
 .ember-chat .md .code-copy:hover {
-  background: rgba(247, 236, 238, 0.08);
-  color: #F7ECEE;
+  background: var(--panel);
+  color: var(--text);
 }
 
 .ember-chat .md .code-copy:focus-visible {
-  outline: 2px solid #D47A8E;
+  outline: 2px solid var(--highlight);
   outline-offset: 2px;
 }
 
-.ember-chat .md .code-body { overflow-x: auto; }
-.ember-chat .md .code-body pre { margin: 0 !important; }
+.ember-chat .md .code-body {
+  overflow-x: auto;
+}
+
+.ember-chat .md .code-body pre {
+  margin: 0 !important;
+}
 
 .ember-chat .thinking {
   display: inline-flex;
@@ -1541,7 +1520,7 @@ button {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(247, 236, 238, 0.55);
+  background: var(--muted);
   animation: ember-chat-thinking-pulse 1.2s ease-in-out infinite;
 }
 
@@ -1554,12 +1533,14 @@ button {
 }
 
 @keyframes ember-chat-thinking-pulse {
+
   0%,
   80%,
   100% {
     opacity: 0.25;
     transform: translateY(0);
   }
+
   40% {
     opacity: 1;
     transform: translateY(-3px);
@@ -1567,6 +1548,7 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .ember-chat .caret,
   .ember-chat .thinking i {
     animation: none;
@@ -1591,13 +1573,13 @@ button {
   border-radius: 20px;
   background: var(--surface);
   padding: 12px 14px 10px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.08);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .ember-chat .comp:focus-within {
   border-color: var(--highlight);
-  box-shadow: 0 0 0 3px rgba(212, 122, 142, 0.24), 0 10px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 3px rgb(127 127 127 / 0.15), 0 8px 30px rgb(0 0 0 / 0.08);
 }
 
 .ember-chat .comp textarea {
@@ -1616,7 +1598,7 @@ button {
 }
 
 .ember-chat .comp textarea::placeholder {
-  color: rgba(247, 236, 238, 0.42);
+  color: var(--faint);
 }
 
 .ember-chat .crow {
@@ -1626,20 +1608,10 @@ button {
   padding-top: 4px;
 }
 
-.ember-chat .crow .l,
 .ember-chat .crow .r {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.ember-chat .chip {
-  border-radius: 99px;
-  background: var(--panel);
-  padding: 4px 11px;
-  color: var(--muted);
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: 15px;
 }
 
 .ember-chat .hint {
@@ -1677,12 +1649,18 @@ button {
 .ember-chat .chat-error {
   max-width: 760px;
   margin: 0 auto 10px;
-  border: 1px solid rgba(240, 139, 160, 0.24);
+  border: 1px solid rgb(180 35 24 / 0.24);
   border-radius: 10px;
-  background: rgba(240, 139, 160, 0.1);
+  background: rgb(180 35 24 / 0.08);
   padding: 9px 12px;
-  color: #F08BA0;
+  color: #b42318;
   font-size: 13px;
+}
+
+:root.dark .ember-chat .chat-error {
+  border-color: rgb(255 154 154 / 0.28);
+  background: rgb(255 154 154 / 0.1);
+  color: #ff9a9a;
 }
 
 .ember-chat .bottom-anchor {
@@ -1712,7 +1690,7 @@ button {
 
 .ember-chat .dlg h2 {
   margin: 0 0 8px;
-  font-family: "Instrument Serif", Georgia, serif;
+  font-family: "Newsreader", Georgia, serif;
   font-size: 28px;
   font-weight: 400;
 }
@@ -1793,7 +1771,7 @@ button {
     transform: none;
   }
 
-  .ember-chat .side.open ~ .scrim {
+  .ember-chat .side.open~.scrim {
     position: fixed;
     z-index: 20;
     display: block;
@@ -1843,5 +1821,801 @@ button {
   .ember-chat .top {
     padding-right: 12px;
     padding-left: 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  .lg-page {
+    grid-template-columns: 1fr;
+  }
+
+  .lg-art {
+    display: none;
+  }
+
+  .lg-main {
+    min-height: 100dvh;
+    padding: 32px 24px;
+  }
+}
+
+/* Uses the theme variables from ember.css (--bg, --text, --line, --invert, --muted, --serif) */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--bg);
+  color: var(--text);
+  display: grid;
+  place-items: center
+}
+
+.ld-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px
+}
+
+.ld-word {
+  font-family: var(--serif);
+  font-size: clamp(40px, 8vw, 64px);
+  letter-spacing: -.02em;
+  line-height: 1.05;
+  display: flex;
+  overflow: hidden;
+  padding-bottom: 6px
+}
+
+.ld-letter {
+  display: inline-block
+}
+
+.ld-prog {
+  width: 200px
+}
+
+.ld-bar {
+  height: 2px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden
+}
+
+.ld-fill {
+  height: 100%;
+  width: 0;
+  background: var(--invert)
+}
+
+.ld-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums
+}
+
+.ember-chat.app {
+  --panel: #f6f6f6;
+  --hover: #ececec;
+  --invert: #000;
+  --on-invert: #fff;
+  --w: 720px;
+}
+
+:root.dark .ember-chat.app {
+  --panel: #0d0d0d;
+  --hover: #181818;
+  --invert: #fff;
+  --on-invert: #000;
+}
+
+.ember-chat .side {
+  width: 268px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--panel);
+}
+
+.ember-chat .side-in {
+  position: relative;
+  display: flex;
+  width: 268px;
+  height: 100%;
+  flex-direction: column;
+  padding: 16px 12px;
+  border-right: 1px solid var(--line);
+}
+
+.ember-chat .brand {
+  height: auto;
+  flex: none;
+  padding: 4px 8px 14px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ember-chat .home-brand {
+  text-decoration: none;
+}
+
+.ember-chat .close-sidebar {
+  display: none;
+}
+
+.ember-chat .newchat {
+  height: auto;
+  flex: none;
+  gap: 8px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.ember-chat .newchat:hover:not(:disabled) {
+  background: var(--hover);
+  filter: none;
+}
+
+.ember-chat .search {
+  height: auto;
+  flex: none;
+  gap: 8px;
+  margin-top: 10px;
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+
+.ember-chat .search:focus-within {
+  box-shadow: none;
+}
+
+.ember-chat .search input {
+  font-size: 14px;
+}
+
+.ember-chat .search button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--muted);
+}
+
+.ember-chat .chats {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+
+.ember-chat .group {
+  margin: 18px 8px 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.ember-chat .row {
+  display: flex;
+  min-width: 0;
+  flex: none;
+  align-items: center;
+  border-radius: 8px;
+}
+
+.ember-chat .row:hover,
+.ember-chat .row.on,
+.ember-chat .row.menu-open {
+  background: var(--hover);
+}
+
+.ember-chat .chat {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: left;
+}
+
+.ember-chat .chat span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ember-chat .chat svg {
+  flex: none;
+}
+
+.ember-chat .row:hover .chat,
+.ember-chat .row.on .chat {
+  color: var(--text);
+}
+
+.ember-chat .row.on .chat {
+  font-weight: 500;
+}
+
+.ember-chat .more {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  margin-right: 2px;
+  border-radius: 6px;
+  color: var(--muted);
+  opacity: 0;
+}
+
+.ember-chat .row:hover .more,
+.ember-chat .more:focus-visible,
+.ember-chat .row.menu-open .more {
+  opacity: 1;
+}
+
+.ember-chat .more:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+.ember-chat .rename {
+  min-width: 0;
+  flex: 1;
+  margin: 3px 4px;
+  border: 1px solid var(--text);
+  border-radius: 6px;
+  background: var(--surface);
+  padding: 5px 8px;
+  color: var(--text);
+  font: inherit;
+}
+
+.ember-chat .empty {
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.ember-chat .me {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 8px;
+  text-align: left;
+}
+
+.ember-chat .me:hover {
+  background: var(--hover);
+}
+
+.ember-chat .av {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--invert);
+  color: var(--on-invert);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ember-chat .me .grow {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.25;
+}
+
+.ember-chat .me .grow > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ember-chat .me small {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ember-chat .pop {
+  position: absolute;
+  z-index: 75;
+  right: 12px;
+  bottom: 68px;
+  left: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 6px;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.14);
+}
+
+.ember-chat .menu {
+  position: fixed;
+  z-index: 70;
+  min-width: 176px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 6px;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.14);
+}
+
+.ember-chat .pop button,
+.ember-chat .menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  background: none;
+  padding: 9px 10px;
+  text-align: left;
+}
+
+.ember-chat .pop button:hover,
+.ember-chat .menu button:hover {
+  background: var(--hover);
+}
+
+.ember-chat .pop hr {
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.ember-chat .top {
+  height: auto;
+  min-height: 56px;
+  flex: none;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 16px;
+}
+
+.ember-chat .top .title {
+  min-width: 0;
+  flex: 1;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.ember-chat .ember-logo {
+  flex: none;
+  overflow: visible;
+  margin: 0 6px 0 2px;
+  color: var(--text);
+}
+
+.ember-chat .ember-logo circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.15;
+  transform-origin: 16px 16px;
+}
+
+.ember-chat .ember-logo .r1 {
+  opacity: 0.42;
+}
+
+.ember-chat .ember-logo .r2 {
+  opacity: 0.7;
+  stroke-dasharray: 43 12;
+}
+
+.ember-chat .ember-logo .core {
+  fill: currentColor;
+  opacity: 0.9;
+}
+
+.ember-chat .ember-logo.active .r1 {
+  animation: ember-logo-spin 7s linear infinite;
+}
+
+.ember-chat .ember-logo.active .r2 {
+  animation: ember-logo-spin 4s linear infinite reverse;
+}
+
+@keyframes ember-logo-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ember-chat .status {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ember-chat .hero {
+  display: block;
+  min-height: 100%;
+  padding: 12vh 20px 40px;
+  text-align: left;
+}
+
+.ember-chat .hello {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.ember-chat .hello h2 {
+  max-width: 720px;
+  margin: 0;
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  font-size: clamp(34px, 6vw, 54px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+
+.ember-chat .hello p {
+  max-width: 46ch;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.ember-chat .cards {
+  display: grid;
+  width: 100%;
+  max-width: 720px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 32px;
+}
+
+.ember-chat .starter {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: none;
+  padding: 14px 16px;
+  text-align: left;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.ember-chat .starter:hover {
+  transform: none;
+  border-color: var(--line);
+  background: var(--hover);
+}
+
+.ember-chat .starter b {
+  display: block;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ember-chat .starter span {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.ember-chat .dock-area {
+  flex: none;
+  padding: 0;
+}
+
+.ember-chat .composer {
+  padding: 8px 20px 20px;
+}
+
+.ember-chat .box {
+  display: flex;
+  width: 100%;
+  max-width: 720px;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 10px 10px 10px 16px;
+  transition: border-color 0.2s;
+}
+
+.ember-chat .box:focus-within {
+  border-color: var(--text);
+}
+
+.ember-chat .box textarea {
+  min-width: 0;
+  max-height: 160px;
+  flex: 1;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: none;
+  padding: 6px 0;
+  color: var(--text);
+  font: inherit;
+}
+
+.ember-chat .box textarea::placeholder {
+  color: var(--muted);
+}
+
+.ember-chat .send {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--invert);
+  color: var(--on-invert);
+}
+
+.ember-chat .send:disabled {
+  cursor: default;
+  opacity: 0.25;
+}
+
+.ember-chat .note {
+  max-width: 720px;
+  margin: 8px auto 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.ember-chat .thread {
+  max-width: 720px;
+  padding: 32px 20px 16px;
+}
+
+.ember-chat .main.sidebar-collapsed .thread,
+.ember-chat .main.sidebar-collapsed .hello {
+  max-width: 980px;
+}
+
+.ember-chat .overlay {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgb(0 0 0 / 0.45);
+  inset: 0;
+}
+
+.ember-chat .dialog-card {
+  width: 100%;
+  max-width: 420px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 22px;
+  color: var(--text);
+}
+
+.ember-chat .dialog-card h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ember-chat .dialog-card .sub {
+  max-width: none;
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.ember-chat .field {
+  display: block;
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.ember-chat .field .in {
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.ember-chat .field .in:focus-within {
+  border-color: var(--text);
+}
+
+.ember-chat .field input {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: none;
+  padding: 11px 12px;
+  color: var(--text);
+  font: inherit;
+}
+
+.ember-chat .field input:read-only {
+  color: var(--muted);
+}
+
+.ember-chat .set {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0 18px;
+}
+
+.ember-chat .set small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ember-chat .seg {
+  display: flex;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.ember-chat .seg button {
+  border-radius: 7px;
+  padding: 6px 14px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.ember-chat .seg button[aria-pressed="true"] {
+  background: var(--invert);
+  color: var(--on-invert);
+}
+
+.ember-chat .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ember-chat .btn {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-weight: 500;
+}
+
+.ember-chat .btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.ember-chat .btn.solid {
+  border-color: var(--invert);
+  background: var(--invert);
+  color: var(--on-invert);
+}
+
+.ember-chat .btn.solid:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.ember-chat .btn:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.ember-chat .toast {
+  position: fixed;
+  z-index: 80;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--invert);
+  padding: 10px 18px;
+  color: var(--on-invert);
+  font-size: 14px;
+}
+
+@media (hover: none) {
+  .ember-chat .more {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 1023px) {
+  .ember-chat .side {
+    width: 268px;
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  }
+
+  .ember-chat .close-sidebar {
+    display: grid;
+  }
+
+  .ember-chat .side-in {
+    height: 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ember-chat .side.hide {
+    margin-left: -268px;
+  }
+}
+
+@media (max-width: 760px) {
+  .ember-chat .hero {
+    padding-top: 6vh;
+  }
+
+  .ember-chat .status {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .ember-chat .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .ember-chat .thread {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .ember-chat .top {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .ember-chat .composer {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ember-chat .ember-logo.active .r1,
+  .ember-chat .ember-logo.active .r2 {
+    animation: none;
   }
 }

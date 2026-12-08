@@ -1,12 +1,10 @@
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Manrope:wght@400;500;600;700&display=swap");
-
 .lo-page {
-  --canvas: #0B0708;
-  --accent: #9E2A47;
-  --highlight: #D47A8E;
-  --text: #F7ECEE;
-  --muted: rgba(247, 236, 238, 0.66);
-  --line: rgba(247, 236, 238, 0.16);
+  --canvas: #000;
+  --accent: #fff;
+  --highlight: #fff;
+  --text: #fff;
+  --muted: rgba(255, 255, 255, 0.66);
+  --line: rgba(255, 255, 255, 0.16);
 
   box-sizing: border-box;
   min-height: 100dvh;
@@ -14,22 +12,20 @@
   align-items: center;
   justify-content: center;
   padding: max(40px, env(safe-area-inset-top, 0px)) 24px max(40px, env(safe-area-inset-bottom, 0px));
-  font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--text);
-  background:
-    linear-gradient(rgba(11, 7, 8, 0.4), rgba(11, 7, 8, 0.4)),
-    var(--canvas) url("/ember-login-background.jpg") center bottom / cover no-repeat;
+  background: var(--canvas);
 }
 .lo-page *, .lo-page *::before, .lo-page *::after { box-sizing: inherit; }
 
 .lo-col { width: 100%; max-width: 400px; text-align: center; animation: lo-rise 0.6s ease both; }
 @keyframes lo-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-.lo-page .lg-logo, .lo-col > svg { display: block; height: 44px; width: auto; margin: 0 auto 44px; }
+.lo-page .lg-logo, .lo-col > svg { display: block; height: 44px; width: auto; margin: 0 auto 44px; filter: grayscale(1); }
 
 .lo-title {
   margin: 0 0 16px;
-  font-family: "Instrument Serif", Georgia, serif;
+  font-family: "Newsreader", Georgia, serif;
   font-weight: 400;
   font-size: clamp(42px, 8vw, 54px);
   line-height: 1.05;
@@ -45,10 +41,10 @@
 }
 .lo-btn:active { transform: translateY(1px); }
 .lo-btn:disabled { opacity: 0.7; cursor: progress; }
-.lo-btn--danger { border: 0; color: var(--text); background: var(--accent); }
+.lo-btn--danger { border: 0; color: #000; background: var(--accent); }
 .lo-btn--danger:hover:not(:disabled) { filter: brightness(1.14); }
-.lo-btn--ghost { border: 1px solid var(--line); color: var(--text); background: rgba(247, 236, 238, 0.05); font-weight: 600; }
-.lo-btn--ghost:hover:not(:disabled) { border-color: rgba(247, 236, 238, 0.28); background: rgba(247, 236, 238, 0.09); }
+.lo-btn--ghost { border: 1px solid var(--line); color: var(--text); background: rgba(255, 255, 255, 0.05); font-weight: 600; }
+.lo-btn--ghost:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.09); }
 .lo-btn:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
 
 .lo-error { min-height: 18px; margin: 14px 0 0; font-size: 13px; color: #F08BA0; }

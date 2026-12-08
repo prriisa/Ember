@@ -1,14 +1,18 @@
 import { useLayoutEffect, useRef } from "react"
-import { ArrowUp, Plus } from "lucide-react"
+import { ArrowUp } from "lucide-react"
 
-export default function ChatComposer({ draft, onDraftChange, onSend, disabled = false }) {
+export default function ChatComposer({ draft, focusToken = 0, onDraftChange, onSend, disabled = false }) {
   const textareaRef = useRef(null)
 
   useLayoutEffect(() => {
     if (!textareaRef.current) return
     textareaRef.current.style.height = "auto"
-    textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 180)}px`
+    textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 160)}px`
   }, [draft])
+
+  useLayoutEffect(() => {
+    if (focusToken) textareaRef.current?.focus()
+  }, [focusToken])
 
   const submit = async (event) => {
     event.preventDefault()
@@ -16,7 +20,7 @@ export default function ChatComposer({ draft, onDraftChange, onSend, disabled = 
     const saved = await onSend(draft)
     if (saved) {
       onDraftChange("")
-      if (textareaRef.current) textareaRef.current.style.height = "auto"
+      if (textareaRef.current)       textareaRef.current.style.height = "auto"
     }
   }
 
@@ -30,12 +34,12 @@ export default function ChatComposer({ draft, onDraftChange, onSend, disabled = 
   const resize = (event) => {
     onDraftChange(event.target.value)
     event.target.style.height = "auto"
-    event.target.style.height = `${Math.min(event.target.scrollHeight, 180)}px`
+    event.target.style.height = `${Math.min(event.target.scrollHeight, 160)}px`
   }
 
   return (
-    <div className="dock">
-      <form className="comp" onSubmit={submit}>
+    <div className="composer">
+      <form className="box" onSubmit={submit}>
         <textarea
           aria-label="Message Ember"
           disabled={disabled}
@@ -47,33 +51,16 @@ export default function ChatComposer({ draft, onDraftChange, onSend, disabled = 
           rows={1}
           value={draft}
         />
-        <div className="crow">
-          <div className="l">
-            <button
-              aria-label="Attachments are not available"
-              className="ib"
-              disabled
-              title="Attachments unavailable"
-              type="button"
-            >
-              <Plus size={17} />
-            </button>
-            <span className="chip">Ember</span>
-          </div>
-          <div className="r">
-            <span className="hint">Shift + Enter for a new line</span>
-            <button
-              aria-label="Send message"
-              className="send"
-              disabled={!draft.trim() || disabled}
-              type="submit"
-            >
-              <ArrowUp size={18} strokeWidth={2.2} />
-            </button>
-          </div>
-        </div>
+        <button
+          aria-label="Send message"
+          className="send"
+          disabled={!draft.trim() || disabled}
+          type="submit"
+        >
+          <ArrowUp size={18} strokeWidth={2.2} />
+        </button>
       </form>
-      <p className="fine">Ember can make mistakes. Check important information.</p>
+      <p className="note">Ember can make mistakes. Check important information.</p>
     </div>
   )
 }

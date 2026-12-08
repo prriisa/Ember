@@ -4,7 +4,7 @@ const FLAME =
 export function Flame({ size = 16 }) {
   return (
     <svg aria-hidden="true" height={size} viewBox="40 10 130 175" width={size}>
-      <path d={FLAME} fill="url(#ember-chat-flame)" fillRule="evenodd" />
+      <path d={FLAME} fill="currentColor" fillRule="evenodd" />
     </svg>
   )
 }
