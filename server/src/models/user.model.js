@@ -5,14 +5,14 @@ const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: true,
+      required: [true, "name is required"],
       trim: true,
       minlength: 2,
       maxlength: 50
     },
     email: {
       type: String,
-      required: true,
+      required: [true, "email is required"],
       unique: true,
       lowercase: true,
       trim: true,
@@ -20,8 +20,15 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: true,
+      required: [function () {
+        return !this.googleId
+      }, "password is required"],
       select: false
+    },
+    googleId: {
+      unique: true,
+      sparse: true,
+      type: String
     },
     refreshToken: {
       type: String,

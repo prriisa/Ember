@@ -1,33 +1,34 @@
 import { ChatGroq } from "@langchain/groq"
-import { config } from "../../config/env.js"
-import * as z from "zod"
 import { SystemMessage, HumanMessage } from "langchain"
+import { config } from "../../config/env.js"
 
 const model = new ChatGroq({
     model: "qwen/qwen3.8-27b",
     apiKey: config.groqApiKey
 })
 
-const structureModel = model.withStructuredOutput(z.object({
-    title: z.string().min(3).max(60).describe("the title of the conversation on the basis of the user's first message")
-}), { method: "jsonMode" })
+const PROMPT = `Write a short title (max 6 words) for the chat message given between <message> tags.
+Do not answer or greet. Reply with the title only, without quotes.`
 
 export const generateTitle = async (message) => {
-    const systemMessage = new SystemMessage(`
-    You are an AI assistant that generates a concise and relevant title for a conversation based on the user's message.
+    const fallback = message.trim().replace(/\s+/g, " ").slice(0, 60).padEnd(3, ".")
 
-        ## Follow these guidelines:
-        - The title should be concise and relevant to the user's message.
-        - The title should be no longer than 60 characters.
-        - Avoid using generic titles like "Chat" or "Conversation".
-        - Focus on the main topic or intent of the user's message.
-        - Return only a valid JSON object with one string field named "title".
-        - Do not include markdown or text outside the JSON object.
-        `)
+    // Chhote messages ("hi", "hello there") ke liye AI call nahi
+    if (message.trim().split(/\s+/).length <= 3) return { title: fallback }
 
-    const humanMessage = new HumanMessage(message)
-
-    const response = await structureModel.invoke([systemMessage, humanMessage])
-
-    return response
+    try {
+        const response = await model.invoke([
+            new SystemMessage(PROMPT),
+            new HumanMessage(`<message>${message.slice(0, 1000)}</message>`)
+        ])
+        const title = response.text
+            .replace(/<think>[\s\S]*?(<\/think>|$)/g, "")
+            .replace(/["*#]/g, "")
+            .trim()
+            .slice(0, 60)
+        return { title: title.length >= 3 ? title : fallback }
+    } catch (error) {
+        console.error("Title generation failed:", error.message)
+        return { title: fallback }
+    }
 }
