@@ -81,6 +81,8 @@ const TOOL_CALL_MESSAGE = "Ember couldn't process the AI response. Please try ag
 const API_FAILURE_MESSAGE = "The server couldn't complete your request. Please try again."
 
 const formatConversationError = (message, status) => {
+  if (status === 429) return message || "Your daily Ember usage limit is reached. Please try again tomorrow."
+  if (status === 503 && message) return message
   if (status === 413 || TOKEN_LIMIT_ERROR.test(message || "")) return TOKEN_LIMIT_MESSAGE
   if (TOOL_CALL_ERROR.test(message || "")) return TOOL_CALL_MESSAGE
   if (/failed to fetch|network error|network request failed|load failed/i.test(message || "")) {

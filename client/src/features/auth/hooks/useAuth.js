@@ -2,6 +2,7 @@ import { useCallback, useRef } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import {
   getAuthError,
+  googleRequest,
   loginRequest,
   logoutRequest,
   meRequest,
@@ -49,6 +50,11 @@ export const useAuth = () => {
     [startSession]
   )
 
+  const loginWithGoogle = useCallback(
+    (credential) => startSession(() => googleRequest(credential)),
+    [startSession]
+  )
+
   const restoreSession = useCallback(async () => {
     if (sessionRestoreStarted.current) return
     sessionRestoreStarted.current = true
@@ -82,6 +88,7 @@ export const useAuth = () => {
     ...auth,
     login,
     register,
+    loginWithGoogle,
     logout,
     restoreSession,
     clearError

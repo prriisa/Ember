@@ -26,6 +26,15 @@ export const registerRequest = async (details) =>
   (await http.post(`${authPath}/register`, details)).data.data
 
 /**
+ * Signs in (or registers) with a Google ID token from Google Identity Services.
+ * The API must verify the token and respond like login does.
+ * @param {string} credential - Google ID token (JWT).
+ * @returns {Promise<{ accessToken: string, user: object }>} Authenticated session.
+ */
+export const googleRequest = async (credential) =>
+  (await http.post(`${authPath}/google`, { credential })).data.data
+
+/**
  * Rotates the current refresh cookie.
  * @returns {Promise<{ accessToken: string, user: object }>} Refreshed session.
  */

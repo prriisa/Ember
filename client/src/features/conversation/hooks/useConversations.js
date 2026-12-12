@@ -1,324 +1,182 @@
-import { useCallback, useEffect, useRef } from "react"
-import { useDispatch, useSelector } from "react-redux"
+import { useCallback, useEffect } from "react"
+import { useDispatch, useSelector, useStore } from "react-redux"
 import {
+  deleteConversationRequest,
+  extractAssistantText,
   getConversationError,
   getConversationsRequest,
   getMessagesRequest,
-  deleteConversationRequest,
-  extractAssistantText,
-  isConversationNotFound,
   isConversationUnauthorized,
   sendMessageStream
 } from "../api/conversationApi.js"
 import { refreshRequest } from "../../auth/api/authApi.js"
 import { sessionEnded, sessionStarted } from "../../auth/state/authSlice.js"
 import {
-  conversationErrorCleared,
   conversationDeleted,
+  conversationErrorCleared,
   conversationFailed,
   conversationMessagesLoaded,
   conversationSelected,
-  conversationSending,
-  conversationsLoaded
+  conversationUpserted,
+  listFailed,
+  listLoaded,
+  listRequested,
+  sendingChanged
 } from "../state/conversationSlice.js"
 
 const createId = () => window.crypto.randomUUID()
 
 export function useConversations() {
   const dispatch = useDispatch()
-  const state = useSelector((store) => store.conversations)
-  const { accessToken } = useSelector((store) => store.auth)
-  const accessTokenRef = useRef(accessToken)
-  accessTokenRef.current = accessToken
+  const store = useStore()
+  const state = useSelector((root) => root.conversations)
+  const signedIn = useSelector((root) => Boolean(root.auth.accessToken))
 
-  const refreshSession = useCallback(async (failedToken) => {
-    if (accessTokenRef.current && accessTokenRef.current !== failedToken) {
-      return { accessToken: accessTokenRef.current }
-    }
-
+  const refreshSession = useCallback(async () => {
     try {
       const session = await refreshRequest()
-      accessTokenRef.current = session.accessToken
       dispatch(sessionStarted(session))
       return session
     } catch (error) {
-      accessTokenRef.current = null
       dispatch(sessionEnded())
       throw error
     }
   }, [dispatch])
 
-  const loadConversationsAndPruneEmpty = useCallback(async (token) => {
-    const conversations = await getConversationsRequest(token)
-    const loaded = await Promise.all(conversations.map(async (conversation) => {
-      const messages = await getMessagesRequest(token, conversation.id)
-      if (!messages.some((message) => message.role === "user")) {
-        try {
-          await deleteConversationRequest(token, conversation.id)
-        } catch (error) {
-          if (!isConversationNotFound(error)) throw error
-        }
-        return null
-      }
-      return { ...conversation, messages }
-    }))
-    return loaded.filter(Boolean)
-  }, [])
-
-  useEffect(() => {
-    if (!accessToken) return
-    (async () => {
-      try {
-        const items = await loadConversationsAndPruneEmpty(accessToken)
-        dispatch(conversationsLoaded({ items, activeId: null }))
-      } catch (error) {
-        if (isConversationUnauthorized(error)) {
-          try {
-            const session = await refreshSession(accessToken)
-            const items = await loadConversationsAndPruneEmpty(session.accessToken)
-            dispatch(conversationsLoaded({ items, activeId: null }))
-            return
-          } catch (refreshError) {
-            dispatch(conversationFailed(getConversationError(refreshError)))
-            return
-          }
-        }
-        dispatch(conversationFailed(getConversationError(error)))
-      }
-    })()
-  }, [accessToken, dispatch, loadConversationsAndPruneEmpty, refreshSession])
-
-  useEffect(() => {
-    if (!accessToken || !state.activeId || state.activeId.startsWith("pending-")) return
-    const activeConversation = state.items.find((item) => item.id === state.activeId)
-    if (activeConversation?.messages.length) return
-    (async () => {
-      try {
-        const messages = await getMessagesRequest(accessToken, state.activeId)
-        dispatch(conversationMessagesLoaded({
-          id: state.activeId,
-          messages
-        }))
-      } catch (error) {
-        if (isConversationUnauthorized(error)) {
-          try {
-            const session = await refreshSession(accessToken)
-            const messages = await getMessagesRequest(session.accessToken, state.activeId)
-            dispatch(conversationMessagesLoaded({
-              id: state.activeId,
-              messages
-            }))
-            return
-          } catch (refreshError) {
-            dispatch(conversationFailed(getConversationError(refreshError)))
-            return
-          }
-        }
-        dispatch(conversationFailed(getConversationError(error)))
-      }
-    })()
-  }, [accessToken, dispatch, refreshSession, state.activeId, state.items])
-
-  const startConversation = useCallback(() => {
-    const emptyPending = state.items.find((item) =>
-      item.id.startsWith("pending-") &&
-      !item.messages.some((message) => message.role === "user")
-    )
-    if (emptyPending) {
-      dispatch(conversationSelected(emptyPending.id))
-      return emptyPending.id
+  const withAuth = useCallback(async (request) => {
+    try {
+      return await request(store.getState().auth.accessToken)
+    } catch (error) {
+      if (!isConversationUnauthorized(error)) throw error
+      const session = await refreshSession()
+      return request(session.accessToken)
     }
+  }, [refreshSession, store])
 
-    const pendingId = `pending-${createId()}`
-    dispatch(conversationsLoaded({
-      items: [{
-        id: pendingId,
-        title: "New conversation",
-        messages: [],
-        updatedAt: new Date().toISOString()
-      }, ...state.items],
-      activeId: pendingId
-    }))
-    return pendingId
-  }, [dispatch, state.items])
+  // Load the list once per sign-in. A token refresh must not reload it.
+  useEffect(() => {
+    if (!signedIn || store.getState().conversations.status !== "idle") return
+    dispatch(listRequested())
+    withAuth(getConversationsRequest)
+      .then((items) => dispatch(listLoaded(items)))
+      .catch((error) => dispatch(listFailed(getConversationError(error))))
+  }, [dispatch, signedIn, state.status, store, withAuth])
 
-  const selectConversation = useCallback(
-    (id) => dispatch(conversationSelected(id)),
-    [dispatch]
-  )
+  // Fetch messages only for the chat that is open.
+  const active = state.items.find((item) => item.id === state.activeId) ?? null
+  const needsMessages = Boolean(active && !active.messagesLoaded && !active.id.startsWith("pending-"))
 
-  const sendMessage = useCallback(async (content) => {
-    const trimmedContent = content.trim()
-    if (!trimmedContent) return false
-    if (!accessToken) {
+  useEffect(() => {
+    if (!needsMessages) return
+    const id = state.activeId
+    withAuth((token) => getMessagesRequest(token, id))
+      .then((messages) => dispatch(conversationMessagesLoaded({ id, messages })))
+      .catch((error) => dispatch(conversationFailed(getConversationError(error))))
+  }, [dispatch, needsMessages, state.activeId, withAuth])
+
+  const selectConversation = useCallback((id) => dispatch(conversationSelected(id)), [dispatch])
+
+  /**
+   * Sends a message in the open chat (or starts one from the New chat screen).
+   * `onCreated(id)` runs when the server assigns an id and the user is still viewing that chat.
+   */
+  const sendMessage = useCallback(async (content, { onCreated } = {}) => {
+    const text = content.trim()
+    const snapshot = store.getState()
+    const { conversations, auth } = snapshot
+    if (!text || conversations.sendingId) return false
+    if (!auth.accessToken) {
       dispatch(conversationFailed("Your session is unavailable. Please sign in again."))
       return false
     }
 
-    const existing = state.items.find((item) => item.id === state.activeId)
-    const pendingId = existing?.id?.startsWith("pending-")
-      ? existing.id
-      : `pending-${createId()}`
-    const conversationId = existing && !existing.id.startsWith("pending-") ? existing.id : null
+    const owner = auth.user
+    const sameAccount = () => store.getState().auth.user?.email === owner?.email
+    const existing = conversations.items.find((item) => item.id === conversations.activeId) ?? null
+    const serverId = existing && !existing.id.startsWith("pending-") ? existing.id : null
     const createdAt = new Date().toISOString()
-    const optimisticConversation = {
-      id: conversationId || pendingId,
-      title: existing?.title && existing.title !== "New conversation"
-        ? existing.title
-        : trimmedContent.slice(0, 48),
-      messages: [
-        ...(existing?.messages || []),
-        { id: createId(), role: "user", content: trimmedContent, createdAt }
-      ],
+
+    let live = {
+      id: serverId || `pending-${createId()}`,
+      title: existing?.title || text.slice(0, 48),
+      messages: [...(existing?.messages || []), { id: createId(), role: "user", content: text, createdAt }],
+      messagesLoaded: true,
       updatedAt: createdAt
     }
-    const items = [
-      optimisticConversation,
-      ...state.items.filter((item) => item.id !== optimisticConversation.id)
-    ]
-    dispatch(conversationsLoaded({ items, activeId: optimisticConversation.id }))
-    dispatch(conversationSending(true))
+    const sentMessages = live.messages
+    const assistantId = `assistant-${createId()}`
+    let raw = ""
 
-    let assistantContent = ""
-    let rawAssistantContent = ""
-    let assistantId = createId()
-    let liveConversation = optimisticConversation
+    const save = (changes) => {
+      if (!sameAccount()) return
+      const previousId = live.id
+      live = { ...live, ...changes, updatedAt: new Date().toISOString() }
+      dispatch(conversationUpserted({ conversation: live, previousId }))
+    }
+
+    dispatch(conversationUpserted({ conversation: live }))
+    if (!serverId) dispatch(conversationSelected(live.id))
+    dispatch(sendingChanged(live.id))
+    dispatch(conversationErrorCleared())
 
     try {
       await sendMessageStream({
-        accessToken,
-        content: trimmedContent,
-        conversationId,
-        onRefresh: () => refreshSession(accessToken),
+        accessToken: auth.accessToken,
+        content: text,
+        conversationId: serverId,
+        onRefresh: refreshSession,
         onEvent: (event) => {
           if (event.conversationId) {
-            const serverId = String(event.conversationId)
-            liveConversation = {
-              ...liveConversation,
-              id: serverId,
-              title: event.title || liveConversation.title
-            }
-            const replaced = state.items
-              .filter((item) => item.id !== pendingId && item.id !== serverId)
-            dispatch(conversationsLoaded({
-              items: [liveConversation, ...replaced],
-              activeId: serverId
-            }))
-            assistantId = liveConversation.id
+            const id = String(event.conversationId)
+            const isNew = id !== live.id
+            const viewing = store.getState().conversations.activeId === live.id
+            save({ id, title: event.title || live.title })
+            if (isNew && viewing) onCreated?.(id)
           }
 
-          if (event.chunk !== undefined) {
-            const chunkText = typeof event.chunk === "string"
-              ? event.chunk
-              : extractAssistantText(event.chunk)
-            if (!chunkText) return
-            rawAssistantContent += chunkText
-            const looksLikeSerializedMessage = /^\s*\{\s*"(?:type|data|kwargs)"\s*:/.test(rawAssistantContent)
-            const extracted = extractAssistantText(rawAssistantContent)
-            if (looksLikeSerializedMessage && extracted === rawAssistantContent) return
-            assistantContent = extracted
-            const assistantMessage = {
-              id: `assistant-${assistantId}`,
-              role: "assistant",
-              content: assistantContent,
-              createdAt: new Date().toISOString()
-            }
-            liveConversation = {
-              ...liveConversation,
-              messages: [
-                ...optimisticConversation.messages,
-                ...(assistantContent ? [assistantMessage] : [])
-              ],
-              updatedAt: new Date().toISOString()
-            }
-            dispatch(conversationsLoaded({
-              items: [
-                liveConversation,
-                ...state.items.filter((item) =>
-                  item.id !== pendingId &&
-                  item.id !== liveConversation.id &&
-                  item.id !== optimisticConversation.id
-                )
-              ],
-              activeId: liveConversation.id
-            }))
-          }
+          if (event.chunk === undefined) return
+          const chunk = typeof event.chunk === "string" ? event.chunk : extractAssistantText(event.chunk)
+          if (!chunk) return
+          raw += chunk
+          const serialized = /^\s*\{\s*"(?:type|data|kwargs)"\s*:/.test(raw)
+          const answer = extractAssistantText(raw)
+          if (!answer || (serialized && answer === raw)) return
+          save({
+            messages: [...sentMessages, { id: assistantId, role: "assistant", content: answer, createdAt }]
+          })
         }
       })
-
-      if (rawAssistantContent) {
-        assistantContent = extractAssistantText(rawAssistantContent) || rawAssistantContent
-        const assistantMessage = {
-          id: `assistant-${assistantId}`,
-          role: "assistant",
-          content: assistantContent,
-          createdAt: new Date().toISOString()
-        }
-        liveConversation = {
-          ...liveConversation,
-          messages: [
-            ...optimisticConversation.messages,
-            ...(assistantContent ? [assistantMessage] : [])
-          ],
-          updatedAt: new Date().toISOString()
-        }
-      }
-
-      const activeId = liveConversation.id
-      dispatch(conversationsLoaded({
-        items: [
-          liveConversation,
-          ...state.items.filter((item) =>
-            item.id !== pendingId &&
-            item.id !== activeId &&
-            item.id !== optimisticConversation.id
-          )
-        ],
-        activeId
-      }))
-      dispatch(conversationSending(false))
       return true
     } catch (error) {
-      dispatch(conversationSending(false))
+      if (sameAccount()) {
+        // Nothing reached the server: undo the optimistic update so a retry doesn't duplicate it.
+        if (!raw && live.id.startsWith("pending-")) dispatch(conversationDeleted(live.id))
+        else if (!raw) save({ messages: sentMessages.slice(0, -1) })
+        dispatch(conversationFailed(getConversationError(error)))
+      }
+      return false
+    } finally {
+      dispatch(sendingChanged(null))
+    }
+  }, [dispatch, refreshSession, store])
+
+  const deleteConversation = useCallback(async (id) => {
+    try {
+      await withAuth((token) => deleteConversationRequest(token, id))
+    } catch (error) {
       dispatch(conversationFailed(getConversationError(error)))
       return false
     }
-  }, [accessToken, dispatch, refreshSession, state.activeId, state.items])
-
-  const deleteConversation = useCallback(async (conversationId) => {
-    if (!accessToken) {
-      dispatch(conversationFailed("Your session is unavailable. Please sign in again."))
-      return false
-    }
-
-    try {
-      await deleteConversationRequest(accessToken, conversationId)
-    } catch (error) {
-      if (!isConversationUnauthorized(error)) {
-        dispatch(conversationFailed(getConversationError(error)))
-        return false
-      }
-
-      try {
-        const session = await refreshSession(accessToken)
-        await deleteConversationRequest(session.accessToken, conversationId)
-      } catch (refreshError) {
-        dispatch(conversationFailed(getConversationError(refreshError)))
-        return false
-      }
-    }
-
-    dispatch(conversationDeleted(conversationId))
+    dispatch(conversationDeleted(id))
     return true
-  }, [accessToken, dispatch, refreshSession])
+  }, [dispatch, withAuth])
 
   const clearError = useCallback(() => dispatch(conversationErrorCleared()), [dispatch])
-  const activeConversation = state.items.find((item) => item.id === state.activeId) ?? null
 
   return {
     ...state,
-    activeConversation,
-    startConversation,
+    activeConversation: active,
+    loadingMessages: needsMessages && !state.error,
     selectConversation,
     sendMessage,
     deleteConversation,
