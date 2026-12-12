@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  googleCallbackController,
   login,
   logout,
   me,
@@ -11,6 +12,7 @@ import validate from "../middleware/validate.middleware.js";
 import authMiddleware from "../middleware/auth.middleware.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import passport from "../config/passport.js"
+import { config } from "../config/env.js";
 
 const authRouter = Router();
 
@@ -54,5 +56,11 @@ authRouter.get("/google", passport.authenticate("google", {
   session: false,
   scope: ["profile", "email"]
 }))
+
+authRouter.get("/google/callback", passport.authenticate("google", {
+  failureRedirect: `${config.clientUrl}/login?error=google_auth_failed`,
+  session: false
+}),
+  asyncHandler(googleCallbackController))
 
 export default authRouter;

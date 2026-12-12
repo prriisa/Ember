@@ -30,10 +30,11 @@ export const config = Object.freeze({
   nodeEnv: process.env.NODE_ENV || "development",
   port: Number(process.env.PORT || 3000),
   mongoUri: required(process.env.MONGODB_URI, "MONGODB_URI"),
+  clientUrl: process.env.CLIENT_URL || "http://localhost:3000",
   accessTokenSecret,
   refreshTokenSecret,
   groqApiKey,
   googleClientId,
   googleClientSecret,
-  googleCallbackUrl
+  googleCallbackUrl,
 });

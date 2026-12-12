@@ -14,6 +14,7 @@ import {
   verifyRefreshToken
 } from "../utils/jwt.js";
 import { sendSuccess } from "../utils/apiResponse.js";
+import UserModel from "../models/user.model.js";
 
 const refreshCookieOptions = {
   httpOnly: true,
@@ -139,3 +140,26 @@ export const logout = async (req, res) => {
 export const me = (req, res) => {
   sendSuccess(res, 200, "Account retrieved", { user: toPublicUser(req.user) });
 };
+
+export const googleCallbackController = async (req, res) => {
+  const clientUrl = config.clientUrl
+
+  try {
+    const user = req.user
+    const refreshToken = createRefreshToken(user)
+
+    await UserModel.findByIdAndUpdate(user._id, {
+      $set: { refreshToken },
+    })
+    res.clearCookie("refreshToken", refreshCookieOptions)
+    res.clearCookie("refreshToken", { ...refreshCookieOptions, path: "/" })
+
+    res.cookie("refreshToken", refreshToken, refreshCookieOptions)
+
+    res.redirect(`${clientUrl}/?google_auth=success`)
+
+  } catch (error) {
+    console.error("Google OAuth callback error:", error)
+    res.redirect(`${clientUrl}/login?error=google_auth_failed`)
+  }
+}
