@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import gsap from "gsap"
-import { useNavigate, useParams } from "react-router-dom"
-import { useTheme } from "../../../../app/theme/useTheme.js"
+import { useLocation, useNavigate, useParams } from "react-router-dom"
+import { MoreHorizontal, Pencil, Pin, Trash2, X } from "lucide-react"
+import { prefersReducedMotion, readStorage, usePreferences, writeStorage } from "../../../../app/preferences.js"
+import { useEnter } from "../../../../app/useEnter.js"
+import { SIDEBAR, TRANSCRIPT_WIDTHS, readWidth, saveWidth } from "../layout.js"
 import { useAuth } from "../../../auth/hooks/useAuth.js"
 import { useConversations } from "../../hooks/useConversations.js"
 import ChatComposer from "../components/ChatComposer.jsx"
 import ConversationSidebar from "../components/ConversationSidebar.jsx"
 import MessageThread from "../components/MessageThread.jsx"
+import SettingsDialog from "../components/SettingsDialog.jsx"
 
 const suggestions = [
   { title: "Explain a concept", prompt: "How JWT refresh tokens work" },
@@ -15,23 +19,18 @@ const suggestions = [
   { title: "Plan something", prompt: "Next week of my project" }
 ]
 
-function EmberLogo({ active }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={`ember-logo${active ? " active" : ""}`}
-      height="32"
-      viewBox="0 0 32 32"
-      width="32"
-    >
-      <circle className="r1" cx="16" cy="16" r="13" />
-      <circle className="r2" cx="16" cy="16" r="8.6" />
-      <circle className="core" cx="16" cy="16" r="4.4" />
-    </svg>
-  )
-}
-
 function Modal({ title, onClose, children }) {
+  const overlayRef = useRef(null)
+
+  useLayoutEffect(() => {
+    if (prefersReducedMotion()) return undefined
+    const context = gsap.context(() => {
+      gsap.from(overlayRef.current, { opacity: 0, duration: 0.2 })
+      gsap.from(".dialog-card", { y: 24, scale: 0.96, opacity: 0, duration: 0.35, ease: "back.out(1.5)" })
+    }, overlayRef)
+    return () => context.revert()
+  }, [])
+
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === "Escape") onClose()
@@ -43,6 +42,7 @@ function Modal({ title, onClose, children }) {
   return (
     <div
       className="overlay"
+      ref={overlayRef}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
@@ -54,11 +54,31 @@ function Modal({ title, onClose, children }) {
   )
 }
 
+function Toast({ message, onDismiss }) {
+  const ref = useEnter({ opacity: 0, y: 16, duration: 0.3, ease: "power3.out" })
+  return (
+    <div className="toast" ref={ref} role="status">
+      {message}
+      {onDismiss && <button aria-label="Dismiss" onClick={onDismiss} type="button"><X size={14} /></button>}
+    </div>
+  )
+}
+
+const readJson = (key) => {
+  try {
+    return JSON.parse(readStorage(key)) || {}
+  } catch {
+    return {}
+  }
+}
+
 export default function ChatPage() {
   const navigate = useNavigate()
-  const { conversationId: routeConversationId } = useParams()
-  const { theme, toggleTheme } = useTheme()
+  const location = useLocation()
+  const { conversationId } = useParams()
+  const routeId = conversationId === "new" ? null : conversationId
   const { user, error: authError } = useAuth()
+  const userKey = user?.id || user?._id || user?.email || "me"
   const {
     activeConversation,
     activeId,
@@ -66,27 +86,40 @@ export default function ChatPage() {
     deleteConversation,
     error: conversationError,
     items,
-    loading: conversationsLoading,
+    loadingMessages,
+    sendingId,
     sendMessage,
     selectConversation,
-    startConversation,
-    sending
+    status
   } = useConversations()
+  const [preferences, setPreference] = usePreferences()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia("(min-width: 1024px)").matches)
   const [conversationToDelete, setConversationToDelete] = useState(null)
   const [deletingConversation, setDeletingConversation] = useState(false)
-  const [conversationMeta, setConversationMeta] = useState({})
-  const [displayName, setDisplayName] = useState(user?.name || "")
-  const [profileDraft, setProfileDraft] = useState(user?.name || "")
+  const [conversationMeta, setConversationMeta] = useState(() => readJson(`ember-chat-meta:${userKey}`))
+  const [displayName, setDisplayName] = useState(() => readStorage(`ember-name:${userKey}`) || user?.name || "")
+  const [avatar, setAvatar] = useState(() => readStorage(`ember-avatar:${userKey}`) || "")
+  const [titleMenuOpen, setTitleMenuOpen] = useState(false)
   const [modal, setModal] = useState(null)
+  const [settingsTab, setSettingsTab] = useState("appearance")
   const [toast, setToast] = useState("")
   const [draft, setDraft] = useState("")
   const [newConversationTransition, setNewConversationTransition] = useState(0)
+  const [sideWidth, setSideWidth] = useState(() => readWidth(SIDEBAR))
+  const [resizing, setResizing] = useState(false)
+  const chatWidth = TRANSCRIPT_WIDTHS[preferences.transcriptWidth] || TRANSCRIPT_WIDTHS.comfortable
+  const sending = Boolean(sendingId)
+
+  useEffect(() => saveWidth(SIDEBAR, sideWidth), [sideWidth])
+  useEffect(() => { writeStorage(`ember-chat-meta:${userKey}`, JSON.stringify(conversationMeta)) }, [conversationMeta, userKey])
+
   const pageRef = useRef(null)
   const bottomRef = useRef(null)
-  const lastActiveIdRef = useRef(null)
+  const scrollRef = useRef(null)
+  const followRef = useRef(true)
+  const titleMenuRef = useRef(null)
   const toastTimeoutRef = useRef(null)
   const displayItems = items.map((item) => ({
     ...item,
@@ -94,10 +127,7 @@ export default function ChatPage() {
     pinned: conversationMeta[item.id]?.pinned ?? false
   }))
   const displayedConversation = activeConversation
-    ? {
-        ...activeConversation,
-        title: conversationMeta[activeConversation.id]?.title ?? activeConversation.title
-      }
+    ? displayItems.find((item) => item.id === activeConversation.id)
     : null
 
   useEffect(() => {
@@ -110,12 +140,14 @@ export default function ChatPage() {
   useEffect(() => () => window.clearTimeout(toastTimeoutRef.current), [])
 
   useLayoutEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined
+    if (prefersReducedMotion()) return undefined
     const context = gsap.context(() => {
       const topbar = pageRef.current?.querySelector(".chat-topbar")
       const intro = pageRef.current?.querySelectorAll(".chat-intro")
       const cards = pageRef.current?.querySelectorAll(".suggestion-card")
       if (topbar) gsap.fromTo(topbar, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" })
+      const composer = pageRef.current?.querySelector(".composer")
+      if (composer) gsap.fromTo(composer, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.55, delay: 0.3, ease: "power3.out" })
       if (intro?.length) gsap.fromTo(intro, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.72, stagger: 0.1, delay: 0.08, ease: "power3.out" })
       if (cards?.length) gsap.fromTo(cards, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.08, delay: 0.25, ease: "power2.out" })
     }, pageRef)
@@ -123,7 +155,7 @@ export default function ChatPage() {
   }, [])
 
   useLayoutEffect(() => {
-    if (!newConversationTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined
+    if (!newConversationTransition || prefersReducedMotion()) return undefined
     const context = gsap.context(() => {
       const intro = pageRef.current?.querySelectorAll(".chat-intro")
       const cards = pageRef.current?.querySelectorAll(".suggestion-card")
@@ -145,76 +177,51 @@ export default function ChatPage() {
     return () => context.revert()
   }, [newConversationTransition])
 
+  // The URL decides which chat is open. /conversation/new is always an empty chat.
+  const routeExists = items.some((item) => item.id === routeId)
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" })
+    if (!routeId) selectConversation(location.state?.pendingId ?? null)
+  }, [location.key, routeId, selectConversation]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!routeId) return
+    if (routeExists) selectConversation(routeId)
+    else if (status === "ready") navigate("/conversation/new", { replace: true })
+  }, [navigate, routeExists, routeId, selectConversation, status])
+
+  // Follow new text only while the reader is already near the bottom.
+  useEffect(() => { followRef.current = true }, [activeId])
+  useEffect(() => {
+    if (followRef.current) bottomRef.current?.scrollIntoView({ block: "end" })
   }, [activeId, activeConversation?.messages.length, activeConversation?.messages.at(-1)?.content])
 
+  const handleScroll = () => {
+    const element = scrollRef.current
+    followRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 120
+  }
+
   useEffect(() => {
-    if (conversationsLoading) return
-
-    if (routeConversationId === "new") {
-      const pendingConversation = items.find((item) => item.id.startsWith("pending-"))
-      if (pendingConversation) {
-        lastActiveIdRef.current = pendingConversation.id
-        if (activeId !== pendingConversation.id) selectConversation(pendingConversation.id)
-        return
-      }
-
-      if (lastActiveIdRef.current?.startsWith("pending-") && activeId && !activeId.startsWith("pending-")) {
-        lastActiveIdRef.current = activeId
-        navigate(`/conversation/${encodeURIComponent(activeId)}`, { replace: true })
-        return
-      }
-      lastActiveIdRef.current = startConversation()
-      return
+    if (!titleMenuOpen) return undefined
+    const close = (event) => {
+      if (event.type === "keydown" ? event.key === "Escape" : !titleMenuRef.current?.contains(event.target)) setTitleMenuOpen(false)
     }
-
-    if (routeConversationId) {
-      const routedConversation = items.find((item) => item.id === routeConversationId)
-      if (routedConversation) {
-        lastActiveIdRef.current = routedConversation.id
-        if (activeId !== routedConversation.id) selectConversation(routedConversation.id)
-        return
-      }
-
-      const fallback = items[0]
-      navigate(
-        fallback
-          ? `/conversation/${encodeURIComponent(fallback.id)}`
-          : "/",
-        { replace: true }
-      )
-      return
+    document.addEventListener("pointerdown", close)
+    document.addEventListener("keydown", close)
+    return () => {
+      document.removeEventListener("pointerdown", close)
+      document.removeEventListener("keydown", close)
     }
-
-    const activeConversationFromList = items.find((item) => item.id === activeId) || items[0]
-    if (activeConversationFromList) {
-      lastActiveIdRef.current = activeConversationFromList.id
-      navigate(
-        activeConversationFromList.id.startsWith("pending-")
-          ? "/conversation/new"
-          : `/conversation/${encodeURIComponent(activeConversationFromList.id)}`,
-        { replace: true }
-      )
-    }
-  }, [
-    activeId,
-    conversationsLoading,
-    items,
-    navigate,
-    routeConversationId,
-    selectConversation,
-    startConversation
-  ])
+  }, [titleMenuOpen])
 
   const handleNewConversation = useCallback(() => {
-    if (sending) return
     clearError()
-    lastActiveIdRef.current = startConversation()
+    selectConversation(null)
     navigate("/conversation/new")
+    setDraft("")
+    setTitleMenuOpen(false)
     setNewConversationTransition((transition) => transition + 1)
     setSidebarOpen(false)
-  }, [clearError, navigate, sending, startConversation])
+  }, [clearError, navigate, selectConversation])
 
   useEffect(() => {
     const handleShortcut = (event) => {
@@ -239,16 +246,26 @@ export default function ChatPage() {
   }, [isDesktop])
 
   const handleSelectConversation = useCallback((id) => {
+    setDraft("")
+    setTitleMenuOpen(false)
+    if (id.startsWith("pending-")) {
+      navigate("/conversation/new", { state: { pendingId: id } })
+      return
+    }
     selectConversation(id)
-    navigate(id.startsWith("pending-") ? "/conversation/new" : `/conversation/${encodeURIComponent(id)}`)
+    navigate(`/conversation/${encodeURIComponent(id)}`)
   }, [navigate, selectConversation])
 
   const handleSend = useCallback(async (content) => {
-    clearError()
-    const saved = await sendMessage(content)
-    if (saved) setDraft("")
+    if (sending || loadingMessages) return false
+    setDraft("")
+    followRef.current = true
+    const saved = await sendMessage(content, {
+      onCreated: (id) => navigate(`/conversation/${encodeURIComponent(id)}`, { replace: true })
+    })
+    if (!saved) setDraft((current) => current || content)
     return saved
-  }, [clearError, sendMessage])
+  }, [loadingMessages, navigate, sendMessage, sending])
 
   const handleDeleteConversation = (conversation) => {
     clearError()
@@ -257,21 +274,31 @@ export default function ChatPage() {
 
   const confirmDeleteConversation = async () => {
     if (!conversationToDelete || deletingConversation) return
+    const target = conversationToDelete
     setDeletingConversation(true)
-    const deleted = await deleteConversation(conversationToDelete.id)
+    setConversationToDelete(null)
+
+    // Slide the row out while the request runs; put it back if the delete fails.
+    const row = document.querySelector(`[data-conversation-id="${CSS.escape(target.id)}"]`)
+    const animate = row && !prefersReducedMotion()
+    if (animate) gsap.to(row, { x: -28, opacity: 0, duration: 0.28, ease: "power2.in" })
+
+    const deleted = await deleteConversation(target.id)
     setDeletingConversation(false)
     if (deleted) {
       setConversationMeta((metadata) => {
-        const { [conversationToDelete.id]: _deleted, ...remaining } = metadata
+        const { [target.id]: _deleted, ...remaining } = metadata
         return remaining
       })
-      setConversationToDelete(null)
+    } else if (animate) {
+      gsap.to(row, { x: 0, opacity: 1, duration: 0.25, clearProps: "transform,opacity" })
     }
   }
 
   const flash = (message) => {
     window.clearTimeout(toastTimeoutRef.current)
     setToast(message)
+    if (preferences.popups === "keep") return
     toastTimeoutRef.current = window.setTimeout(() => setToast(""), 2600)
   }
 
@@ -290,51 +317,64 @@ export default function ChatPage() {
     }))
   }
 
-  const handleOpenProfile = () => {
-    setProfileDraft(displayName || user?.name || "")
-    setModal("profile")
+  const handleAvatarChange = (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file) return
+    if (!file.type.startsWith("image/") || file.size > 2 * 1024 * 1024) { flash("Choose an image under 2 MB"); return }
+    const reader = new FileReader()
+    reader.onload = () => {
+      const value = String(reader.result)
+      setAvatar(value)
+      flash(writeStorage(`ember-avatar:${userKey}`, value) ? "Profile image updated" : "Image is too large to save in this browser")
+    }
+    reader.readAsDataURL(file)
   }
 
-  const handleSaveProfile = () => {
-    const name = profileDraft.trim()
-    if (!name) return
+  const handleRemoveAvatar = () => {
+    setAvatar("")
+    writeStorage(`ember-avatar:${userKey}`, "")
+  }
+
+  const handleSaveName = (name) => {
     setDisplayName(name)
-    setModal(null)
+    writeStorage(`ember-name:${userKey}`, name)
     flash("Profile updated")
   }
 
-  const handleThemeChange = (nextTheme) => {
-    if (nextTheme !== theme) toggleTheme()
+  const openSettings = (tab) => {
+    setSettingsTab(tab)
+    setModal("settings")
+    setSidebarOpen(false)
   }
 
   const handleLogout = () => navigate("/logout")
 
-  const lastMessage = activeConversation?.messages[activeConversation.messages.length - 1]
-  const status = sending
-    ? lastMessage?.role === "assistant"
-      ? "Writing…"
-      : "Thinking…"
-    : "Ready"
-
   return (
-    <div className="app ember-chat" ref={pageRef}>
+    <div
+      className={`app ember-chat${resizing ? " resizing" : ""}`}
+      ref={pageRef}
+      style={{ "--side-w": `${sideWidth}px`, "--chat-w": `${chatWidth}px` }}
+    >
       <ConversationSidebar
         activeId={activeId}
         className={`${sidebarOpen ? "open" : ""} ${sidebarCollapsed ? "hide" : ""}`}
         conversations={displayItems}
         displayName={displayName}
-        disabled={sending}
         onClose={closeSidebar}
         onDeleteConversation={handleDeleteConversation}
         onLogout={handleLogout}
         onNewConversation={handleNewConversation}
-        onOpenProfile={handleOpenProfile}
-        onOpenSettings={() => setModal("settings")}
+        onOpenProfile={() => openSettings("account")}
+        onOpenSettings={() => openSettings("appearance")}
         onOpenSidebar={openSidebar}
         onRenameConversation={handleRenameConversation}
         onSelectConversation={handleSelectConversation}
+        onResizing={setResizing}
         onTogglePinConversation={handleTogglePinConversation}
-        user={user}
+        onWidthChange={setSideWidth}
+        user={{ ...user, avatar }}
+        width={sideWidth}
       />
       <button
         aria-label="Close sidebar"
@@ -367,17 +407,27 @@ export default function ChatPage() {
               <path d="M7 3.5v11" />
             </svg>
           </button>
-          <EmberLogo active={sending} />
           <h1 className="title">{displayedConversation?.title || "New chat"}</h1>
-          <span className="status">{status}</span>
+          {displayedConversation && !displayedConversation.id.startsWith("pending-") && (
+            <div className="top-title-actions" ref={titleMenuRef}>
+              <button aria-label="Conversation options" aria-expanded={titleMenuOpen} aria-haspopup="menu" className="icon-button" onClick={() => setTitleMenuOpen((open) => !open)} type="button"><MoreHorizontal size={19} /></button>
+              {titleMenuOpen && <div className="title-menu" role="menu">
+                <button onClick={() => { setTitleMenuOpen(false); setModal("rename") }} role="menuitem" type="button"><Pencil size={15} /> Rename</button>
+                <button onClick={() => { setTitleMenuOpen(false); handleTogglePinConversation(displayedConversation.id) }} role="menuitem" type="button"><Pin size={15} /> {displayedConversation.pinned ? "Unpin" : "Pin to top"}</button>
+                <button onClick={() => { setTitleMenuOpen(false); handleDeleteConversation(displayedConversation) }} role="menuitem" type="button"><Trash2 size={15} /> Delete</button>
+              </div>}
+            </div>
+          )}
         </header>
 
-        <div className="scroll">
+        <div className="scroll" onScroll={handleScroll} ref={scrollRef}>
           {activeConversation?.messages.length ? (
             <>
-              <MessageThread conversation={displayedConversation} typing={sending} />
+              <MessageThread conversation={displayedConversation} typing={sendingId === activeId} />
               <div className="bottom-anchor" ref={bottomRef} />
             </>
+          ) : routeId ? (
+            <p className="loading-chat" role="status">{conversationError ? "" : "Loading chat…"}</p>
           ) : (
             <section className="hero hello">
               <h2 className="chat-intro">What are we building today?</h2>
@@ -388,6 +438,7 @@ export default function ChatPage() {
                 {suggestions.map((suggestion) => (
                   <button
                     className="card starter suggestion-card"
+                    disabled={sending}
                     key={suggestion.title}
                     onClick={() => handleSend(suggestion.prompt)}
                     type="button"
@@ -409,7 +460,7 @@ export default function ChatPage() {
             focusToken={newConversationTransition}
             onDraftChange={setDraft}
             onSend={handleSend}
-            disabled={sending}
+            disabled={sending || loadingMessages}
           />
         </div>
       </main>
@@ -453,68 +504,34 @@ export default function ChatPage() {
         </Modal>
       )}
 
-      {modal === "profile" && (
-        <Modal onClose={() => setModal(null)} title="Edit profile">
-          <h3>Edit profile</h3>
+      {modal === "rename" && displayedConversation && (
+        <Modal onClose={() => setModal(null)} title="Rename conversation">
+          <h3>Rename conversation</h3>
           <label className="field">
-            Display name
-            <span className="in">
-              <input
-                autoFocus
-                maxLength={100}
-                onChange={(event) => setProfileDraft(event.target.value)}
-                value={profileDraft}
-              />
-            </span>
+            Chat name
+            <span className="in"><input autoFocus defaultValue={displayedConversation.title} maxLength={100} id="conversation-title-input" /></span>
           </label>
-          <label className="field">
-            Email
-            <span className="in">
-              <input readOnly value={user?.email || ""} />
-            </span>
-          </label>
-          <div className="actions">
-            <button className="btn" onClick={() => setModal(null)} type="button">Cancel</button>
-            <button
-              className="btn solid"
-              disabled={!profileDraft.trim()}
-              onClick={handleSaveProfile}
-              type="button"
-            >
-              Save changes
-            </button>
-          </div>
+          <div className="actions"><button className="btn" onClick={() => setModal(null)} type="button">Cancel</button><button className="btn solid" onClick={() => { const value = document.getElementById("conversation-title-input")?.value?.trim(); if (value) handleRenameConversation(displayedConversation.id, value); setModal(null) }} type="button">Save</button></div>
         </Modal>
       )}
 
       {modal === "settings" && (
-        <Modal onClose={() => setModal(null)} title="Settings">
-          <h3>Settings</h3>
-          <div className="set">
-            <div>
-              Theme
-              <small>Choose how Ember looks</small>
-            </div>
-            <div className="seg">
-              {["light", "dark"].map((option) => (
-                <button
-                  aria-pressed={theme === option}
-                  key={option}
-                  onClick={() => handleThemeChange(option)}
-                  type="button"
-                >
-                  {option[0].toUpperCase() + option.slice(1)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="actions">
-            <button className="btn solid" onClick={() => setModal(null)} type="button">Done</button>
-          </div>
-        </Modal>
+        <SettingsDialog
+          avatar={avatar}
+          displayName={displayName}
+          email={user?.email}
+          initialTab={settingsTab}
+          onAvatarChange={handleAvatarChange}
+          onClose={() => setModal(null)}
+          onLogout={handleLogout}
+          onRemoveAvatar={handleRemoveAvatar}
+          onSaveName={handleSaveName}
+          preferences={preferences}
+          setPreference={setPreference}
+        />
       )}
 
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && <Toast key={toast} message={toast} onDismiss={preferences.popups === "keep" ? () => setToast("") : undefined} />}
     </div>
   )
 }

@@ -57,13 +57,20 @@ export function ThemeProvider({ children }) {
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLORS[theme])
   }, [theme])
 
-  const toggleTheme = useCallback(() => {
-    const next = theme === "dark" ? "light" : "dark"
+  const setTheme = useCallback((next) => {
+    if (next === "system") {
+      setPreference(null)
+      try { window.localStorage.removeItem(STORAGE_KEY) } catch { /* Storage may be blocked. */ }
+      return
+    }
+    if (!isTheme(next)) return
     setPreference(next)
     writeStoredTheme(next)
-  }, [theme])
+  }, [])
 
-  const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme])
+  const toggleTheme = useCallback(() => setTheme(theme === "dark" ? "light" : "dark"), [setTheme, theme])
+
+  const value = useMemo(() => ({ theme, preference: preference ?? "system", setTheme, toggleTheme }), [preference, setTheme, theme, toggleTheme])
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

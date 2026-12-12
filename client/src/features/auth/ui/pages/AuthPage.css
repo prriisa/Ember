@@ -1,0 +1,99 @@
+.lg-page.au {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: stretch;
+  min-height: 100dvh;
+  padding: 0;
+}
+
+.au-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.au-side > header { align-self: flex-start; }
+
+.au-col {
+  width: 100%;
+  max-width: 360px;
+  margin: auto 0;
+  padding: 40px 0;
+}
+
+.au h1,
+.au h2 {
+  margin: 0;
+  font-family: "Newsreader", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+
+.au h1 { font-size: clamp(34px, 4vw, 44px); }
+.au-sub { margin: 10px 0 30px; color: var(--auth-muted); font-size: 15px; }
+
+/* Inverted panel: black in light mode, white in dark mode. */
+.au-stage {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 36px;
+  margin: 12px;
+  border-radius: 24px;
+  padding: clamp(32px, 6vw, 88px);
+  background: rgb(var(--ink));
+  color: rgb(var(--canvas));
+}
+
+.au h2 { font-size: clamp(40px, 5vw, 68px); }
+.au-stage p { margin: 0; opacity: 0.65; font-size: 15px; }
+
+.au-demo {
+  display: flex;
+  min-height: 112px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 480px;
+  border-radius: 20px;
+  padding: 18px;
+  background: rgb(var(--canvas));
+  color: rgb(var(--ink));
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.au-demo > span { align-self: flex-start; }
+
+.au-demo b {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(var(--ink));
+  color: rgb(var(--canvas));
+}
+
+.au-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -0.2em;
+  background: currentColor;
+  animation: au-blink 1s steps(2) infinite;
+}
+
+@keyframes au-blink { 50% { opacity: 0; } }
+
+@media (max-width: 860px) {
+  .lg-page.au { grid-template-columns: minmax(0, 1fr); }
+  .au-stage { display: none; }
+}

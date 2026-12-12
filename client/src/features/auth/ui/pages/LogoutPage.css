@@ -1,56 +1,113 @@
 .lo-page {
-  --canvas: #000;
-  --accent: #fff;
-  --highlight: #fff;
-  --text: #fff;
-  --muted: rgba(255, 255, 255, 0.66);
-  --line: rgba(255, 255, 255, 0.16);
-
   box-sizing: border-box;
   min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: max(40px, env(safe-area-inset-top, 0px)) 24px max(40px, env(safe-area-inset-bottom, 0px));
+  display: grid;
+  place-items: center;
+  padding: max(32px, env(safe-area-inset-top, 0px)) 24px max(32px, env(safe-area-inset-bottom, 0px));
   font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: var(--text);
-  background: var(--canvas);
+  color: rgb(var(--ink));
+  background: rgb(var(--canvas));
 }
-.lo-page *, .lo-page *::before, .lo-page *::after { box-sizing: inherit; }
 
-.lo-col { width: 100%; max-width: 400px; text-align: center; animation: lo-rise 0.6s ease both; }
-@keyframes lo-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.lo-page *,
+.lo-page *::before,
+.lo-page *::after {
+  box-sizing: inherit;
+}
 
-.lo-page .lg-logo, .lo-col > svg { display: block; height: 44px; width: auto; margin: 0 auto 44px; filter: grayscale(1); }
+.lo-col {
+  width: 100%;
+  max-width: 340px;
+  text-align: center;
+}
+
+.lo-mark {
+  display: block;
+  width: 30px;
+  height: auto;
+  margin: 0 auto 26px;
+  color: rgb(var(--ink));
+}
 
 .lo-title {
-  margin: 0 0 16px;
+  margin: 0 0 8px;
   font-family: "Newsreader", Georgia, serif;
+  font-size: 40px;
   font-weight: 400;
-  font-size: clamp(42px, 8vw, 54px);
-  line-height: 1.05;
-  letter-spacing: -0.015em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
-.lo-sub { margin: 0 auto 40px; max-width: 340px; font-size: 16px; line-height: 1.55; color: var(--muted); }
-.lo-email { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 
-.lo-actions { display: grid; gap: 12px; }
+.lo-sub {
+  margin: 0 0 28px;
+  color: rgb(var(--ink-muted));
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.lo-email {
+  color: rgb(var(--ink));
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.lo-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 .lo-btn {
-  width: 100%; height: 52px; font: inherit; font-size: 15px; font-weight: 700;
-  border-radius: 12px; cursor: pointer; transition: filter 0.2s, background 0.2s, border-color 0.2s, transform 0.1s;
+  height: 46px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, opacity 0.2s, transform 0.1s;
 }
-.lo-btn:active { transform: translateY(1px); }
-.lo-btn:disabled { opacity: 0.7; cursor: progress; }
-.lo-btn--danger { border: 0; color: #000; background: var(--accent); }
-.lo-btn--danger:hover:not(:disabled) { filter: brightness(1.14); }
-.lo-btn--ghost { border: 1px solid var(--line); color: var(--text); background: rgba(255, 255, 255, 0.05); font-weight: 600; }
-.lo-btn--ghost:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.09); }
-.lo-btn:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
 
-.lo-error { min-height: 18px; margin: 14px 0 0; font-size: 13px; color: #F08BA0; }
-.lo-error:empty { margin: 0; min-height: 0; }
+.lo-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
 
-@media (prefers-reduced-motion: reduce) {
-  .lo-col { animation: none; }
-  .lo-btn { transition: none; }
+.lo-btn:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.lo-btn--ghost {
+  background: transparent;
+  color: rgb(var(--ink));
+}
+
+.lo-btn--ghost:hover:not(:disabled) {
+  background: rgb(var(--ink) / 0.06);
+}
+
+.lo-btn--solid {
+  border-color: rgb(var(--ink));
+  background: rgb(var(--ink));
+  color: rgb(var(--canvas));
+}
+
+.lo-btn--solid:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.lo-btn:focus-visible {
+  outline: 2px solid rgb(var(--ink));
+  outline-offset: 2px;
+}
+
+.lo-error {
+  min-height: 0;
+  margin: 14px 0 0;
+  color: rgb(var(--ink));
+  font-size: 13px;
+}
+
+.lo-error:empty {
+  margin: 0;
 }
