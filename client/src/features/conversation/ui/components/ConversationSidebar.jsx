@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { prefersReducedMotion } from "../../../../app/preferences.js"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   ChevronUp,
   LogOut,
@@ -12,10 +13,19 @@ import {
   UserRound,
   X
 } from "lucide-react"
+import gsap from "gsap"
 import { NavLink } from "react-router-dom"
+import { useEnter } from "../../../../app/useEnter.js"
+import { SIDEBAR, clampWidth } from "../layout.js"
+
+function Animated({ enter, ...props }) {
+  const ref = useEnter(enter)
+  return <div ref={ref} {...props} />
+}
 
 function ConversationItem({
   active,
+  animateIn,
   conversation,
   menuOpen,
   menuStyle,
@@ -30,6 +40,7 @@ function ConversationItem({
   const inputRef = useRef(null)
   const finishedRef = useRef(false)
   const canDelete = !conversation.id.startsWith("pending-")
+  const rowRef = useEnter({ opacity: 0, x: -18, duration: 0.4, ease: "power3.out" }, animateIn)
 
   useEffect(() => setTitle(conversation.title), [conversation.title])
 
@@ -48,7 +59,11 @@ function ConversationItem({
   }
 
   return (
-    <div className={`row${active ? " on" : ""}${menuOpen ? " menu-open" : ""}`}>
+    <div
+      className={`row${active ? " on" : ""}${menuOpen ? " menu-open" : ""}`}
+      data-conversation-id={conversation.id}
+      ref={rowRef}
+    >
       {renaming ? (
         <input
           aria-label="Conversation title"
@@ -96,8 +111,9 @@ function ConversationItem({
         </>
       )}
       {menuOpen && (
-        <div
+        <Animated
           className="menu"
+          enter={{ opacity: 0, y: -6, scale: 0.96, duration: 0.2, ease: "power3.out" }}
           onClick={(event) => event.stopPropagation()}
           role="menu"
           style={menuStyle}
@@ -113,7 +129,7 @@ function ConversationItem({
               <Trash2 size={15} /> Delete
             </button>
           )}
-        </div>
+        </Animated>
       )}
     </div>
   )
@@ -124,7 +140,6 @@ export default function ConversationSidebar({
   className = "",
   conversations,
   displayName,
-  disabled,
   onClose,
   onDeleteConversation,
   onLogout,
@@ -133,9 +148,12 @@ export default function ConversationSidebar({
   onOpenSettings,
   onOpenSidebar,
   onRenameConversation,
+  onResizing,
+  onWidthChange,
   onSelectConversation,
   onTogglePinConversation,
-  user
+  user,
+  width = SIDEBAR.default
 }) {
   const [query, setQuery] = useState("")
   const [chatMenu, setChatMenu] = useState(null)
@@ -143,6 +161,7 @@ export default function ConversationSidebar({
   const [renamingId, setRenamingId] = useState(null)
   const sidebarRef = useRef(null)
   const searchRef = useRef(null)
+  const seenIdsRef = useRef(new Set())
 
   const filteredConversations = useMemo(
     () => conversations.filter((item) =>
@@ -153,12 +172,48 @@ export default function ConversationSidebar({
 
   const pinnedConversations = filteredConversations.filter((item) => item.pinned)
   const recentConversations = filteredConversations.filter((item) => !item.pinned)
-  const initials = displayName
-    ?.split(" ")
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase() || "E"
+  const firstName = (displayName || user?.name || "Ember user").trim().split(/\s+/)[0]
+  const initials = firstName.charAt(0).toUpperCase() || "E"
+  const avatarColor = (() => { let hash = 0; for (const char of firstName) hash = char.charCodeAt(0) + ((hash << 5) - hash); return `hsl(${Math.abs(hash) % 360} 48% 48%)` })()
+
+  // Rows that appear after the first load (new chats) slide in; the initial list doesn't.
+  useEffect(() => {
+    conversations.forEach((item) => seenIdsRef.current.add(item.id))
+  }, [conversations])
+
+  useLayoutEffect(() => {
+    if (prefersReducedMotion()) return undefined
+    const context = gsap.context(() => {
+      gsap.from(".brand, .newchat, .search, .me", { opacity: 0, x: -14, duration: 0.45, stagger: 0.06, ease: "power3.out" })
+    }, sidebarRef)
+    return () => context.revert()
+  }, [])
+
+  const startResize = (event) => {
+    event.preventDefault()
+    const handle = event.currentTarget
+    const left = sidebarRef.current.getBoundingClientRect().left
+    handle.setPointerCapture(event.pointerId)
+    onResizing?.(true)
+    const move = (moveEvent) => onWidthChange?.(clampWidth(SIDEBAR, moveEvent.clientX - left))
+    const end = () => {
+      handle.removeEventListener("pointermove", move)
+      handle.removeEventListener("pointerup", end)
+      handle.removeEventListener("pointercancel", end)
+      onResizing?.(false)
+    }
+    handle.addEventListener("pointermove", move)
+    handle.addEventListener("pointerup", end)
+    handle.addEventListener("pointercancel", end)
+  }
+
+  const resizeWithKeys = (event) => {
+    const step = event.shiftKey ? 32 : 12
+    if (event.key === "ArrowLeft") onWidthChange?.(clampWidth(SIDEBAR, width - step))
+    else if (event.key === "ArrowRight") onWidthChange?.(clampWidth(SIDEBAR, width + step))
+    else return
+    event.preventDefault()
+  }
 
   useEffect(() => {
     const handleClick = (event) => {
@@ -205,6 +260,7 @@ export default function ConversationSidebar({
       {items.map((conversation) => (
         <ConversationItem
           active={activeId === conversation.id}
+          animateIn={seenIdsRef.current.size > 0 && !seenIdsRef.current.has(conversation.id)}
           conversation={conversation}
           key={conversation.id}
           menuOpen={chatMenu?.id === conversation.id}
@@ -214,6 +270,7 @@ export default function ConversationSidebar({
             onDeleteConversation(item)
           }}
           onMore={(id, rect) => {
+            setUserMenuOpen(false)
             const menuWidth = 176
             setChatMenu((current) => current?.id === id
               ? null
@@ -247,14 +304,14 @@ export default function ConversationSidebar({
       <div className="side-in">
         <div className="brand">
           <NavLink aria-label="Ember home" className="home-brand" to="/conversation/new">
-            Ember
+            <span className="sidebar-brand-flame"><svg aria-hidden="true" viewBox="40 10 130 175"><path d="M104 14C118 52 156 84 156 126C156 156 132 180 100 180C68 180 44 156 44 124C44 98 58 80 72 64C76 80 84 90 92 92C100 70 98 40 104 14ZM100 112C108 126 122 134 122 150C122 160 112 167 100 167C88 167 78 160 78 150C78 134 92 126 100 112Z" fill="currentColor" fillRule="evenodd" /></svg></span> Ember
           </NavLink>
           <button aria-label="Close sidebar" className="ib close-sidebar" onClick={onClose} type="button">
             <X size={18} />
           </button>
         </div>
 
-        <button className="newchat" disabled={disabled} onClick={onNewConversation} type="button">
+        <button className="newchat" onClick={onNewConversation} type="button">
           <Plus size={16} strokeWidth={2} />
           New chat
         </button>
@@ -295,7 +352,7 @@ export default function ConversationSidebar({
           }}
           type="button"
         >
-          <span className="av">{initials}</span>
+          <span className="av" style={user?.avatar ? { backgroundImage: `url(${user.avatar})` } : { backgroundColor: avatarColor, color: "#fff" }}>{!user?.avatar && initials}</span>
           <span className="grow">
             <span>{displayName || user?.name || "Ember user"}</span>
             <small>{user?.email || "Saved to your account"}</small>
@@ -303,7 +360,12 @@ export default function ConversationSidebar({
           <ChevronUp size={16} />
         </button>
         {userMenuOpen && (
-          <div className="pop" onClick={(event) => event.stopPropagation()} role="menu">
+          <Animated
+            className="pop"
+            enter={{ opacity: 0, y: 10, scale: 0.96, duration: 0.25, ease: "power3.out" }}
+            onClick={(event) => event.stopPropagation()}
+            role="menu"
+          >
             <button
               onClick={() => {
                 setUserMenuOpen(false)
@@ -312,7 +374,7 @@ export default function ConversationSidebar({
               role="menuitem"
               type="button"
             >
-              <UserRound size={15} /> Edit profile
+              <UserRound size={15} /> Account
             </button>
             <button
               onClick={() => {
@@ -328,8 +390,23 @@ export default function ConversationSidebar({
             <button onClick={onLogout} role="menuitem" type="button">
               <LogOut size={15} /> Log out
             </button>
-          </div>
+          </Animated>
         )}
+
+        <div
+          aria-label="Resize sidebar"
+          aria-orientation="vertical"
+          aria-valuemax={SIDEBAR.max}
+          aria-valuemin={SIDEBAR.min}
+          aria-valuenow={width}
+          className="side-resizer"
+          onDoubleClick={() => onWidthChange?.(SIDEBAR.default)}
+          onKeyDown={resizeWithKeys}
+          onPointerDown={startResize}
+          role="separator"
+          tabIndex={0}
+          title="Drag to resize, double-click to reset"
+        />
       </div>
     </aside>
   )

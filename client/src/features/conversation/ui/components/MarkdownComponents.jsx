@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { Check, Copy, X } from "lucide-react"
 import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter"
 import javascript from "react-syntax-highlighter/dist/esm/languages/prism/javascript"
 import jsx from "react-syntax-highlighter/dist/esm/languages/prism/jsx"
@@ -116,12 +117,13 @@ function CodeBlock({ language = "", code = "" }) {
       <div className="code-head">
         <span className="code-lang">{label}</span>
         <button
-          aria-label={copyState === "failed" ? "Copy failed" : "Copy code"}
+          aria-label={buttonLabel === "Copy" ? "Copy code" : buttonLabel}
           className="code-copy"
           onClick={handleCopy}
+          title={buttonLabel}
           type="button"
         >
-          {buttonLabel}
+          {copyState === "copied" ? <Check size={14} /> : copyState === "failed" ? <X size={14} /> : <Copy size={14} />}
         </button>
       </div>
       <div className="code-body">

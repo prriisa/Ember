@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import gsap from "gsap"
+import { prefersReducedMotion } from "../../../../app/preferences.js"
 import { markdownComponents } from "./MarkdownComponents.jsx"
+import { Check, Copy } from "lucide-react"
 
 const BASE_CPS = 70
 
@@ -19,7 +21,7 @@ function useStreamedText(text, active) {
 
     if (shownRef.current > text.length) shownRef.current = 0
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       shownRef.current = text.length
       setShown(text.length)
       return
@@ -55,6 +57,10 @@ function useStreamedText(text, active) {
 }
 
 function BotMessage({ content, streaming }) {
+  const [copied, setCopied] = useState(false)
+  const copyMessage = async () => {
+    try { await navigator.clipboard.writeText(content); setCopied(true); window.setTimeout(() => setCopied(false), 1600) } catch { setCopied(false) }
+  }
   const visible = useStreamedText(content, streaming)
 
   return (
@@ -65,6 +71,7 @@ function BotMessage({ content, streaming }) {
         </ReactMarkdown>
         {streaming && <span aria-hidden="true" className="caret" />}
       </div>
+      {!streaming && content && <button aria-label={copied ? "Copied" : "Copy response"} className="copy-message" onClick={copyMessage} title={copied ? "Copied" : "Copy"} type="button">{copied ? <Check size={15} /> : <Copy size={15} />}</button>}
     </div>
   )
 }
@@ -77,12 +84,12 @@ export default function MessageThread({ conversation, typing = false }) {
 
   useLayoutEffect(() => {
     const element = lastMessageRef.current
-    if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (!element || prefersReducedMotion()) return
 
     const tween = gsap.fromTo(
       element,
-      { autoAlpha: 0, y: 8 },
-      { autoAlpha: 1, y: 0, duration: 0.4, ease: "power2.out" }
+      lastMessage?.role === "user" ? { autoAlpha: 0, x: 32 } : { autoAlpha: 0, y: 10 },
+      { autoAlpha: 1, x: 0, y: 0, duration: 0.42, ease: "power3.out" }
     )
     return () => tween.kill()
   }, [conversation.id, lastMessage?.id])
