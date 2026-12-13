@@ -11,7 +11,7 @@ const uploadFiles = async (buffer, fileName) => {
     const response = await client.files.upload({
         file: await toFile(buffer),
         fileName: fileName,
-        folder: "snitch"
+        folder: "Ember"
     })
 
     return response
