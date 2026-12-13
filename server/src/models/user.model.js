@@ -34,6 +34,22 @@ const userSchema = new mongoose.Schema(
       type: String,
       select: false,
       default: null
+    },
+    image: {
+      type: {
+        url: {
+          type: String,
+          default: null
+        },
+        fileId: {
+          type: String,
+          default: null
+        }
+      },
+      default: () => ({
+        url: null,
+        fileId: null
+      })
     }
   },
   { timestamps: true }

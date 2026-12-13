@@ -5,7 +5,8 @@ import {
   logout,
   me,
   refresh,
-  register
+  register,
+  uploadProfileController
 } from "../controller/auth.controller.js";
 import { loginValidator, registerValidator } from "../validators/auth.validator.js";
 import validate from "../middleware/validate.middleware.js";
@@ -13,6 +14,7 @@ import authMiddleware from "../middleware/auth.middleware.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import passport from "../config/passport.js"
 import { config } from "../config/env.js";
+import upload from "../config/multer.js";
 
 const authRouter = Router();
 
@@ -62,5 +64,8 @@ authRouter.get("/google/callback", passport.authenticate("google", {
   session: false
 }),
   asyncHandler(googleCallbackController))
+
+
+authRouter.post("/uploadImage", authMiddleware, upload.single("image", 1), uploadProfileController)
 
 export default authRouter;

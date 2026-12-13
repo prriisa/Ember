@@ -15,6 +15,7 @@ import {
 } from "../utils/jwt.js";
 import { sendSuccess } from "../utils/apiResponse.js";
 import UserModel from "../models/user.model.js";
+import uploadFiles, { DeleteFiles } from "../services/auth/storage.service.js";
 
 const refreshCookieOptions = {
   httpOnly: true,
@@ -161,5 +162,94 @@ export const googleCallbackController = async (req, res) => {
   } catch (error) {
     console.error("Google OAuth callback error:", error)
     res.redirect(`${clientUrl}/login?error=google_auth_failed`)
+  }
+}
+
+
+export const uploadProfileController = async (req, res) => {
+  let uploadedImg = null;
+  try {
+    const file = req.file;
+    const user = req.user;
+
+    if (!file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please upload an image"
+      });
+    }
+
+    const result = await uploadFiles(file.buffer, file.originalname);
+
+    uploadedImg = {
+      url: result.url,
+      fileId: result.fileId
+    };
+
+    const updatedUser = await UserModel.findByIdAndUpdate(user.id, {
+      $set: { image: uploadedImg }
+    }, { new: true, runValidators: true });
+
+    if (!updatedUser) {
+      await DeleteFiles(uploadedImg.fileId);
+      return res.status(404).json({
+        success: false,
+        message: "User not found"
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile image uploaded successfully",
+      image: updatedUser.image
+    });
+
+  } catch (error) {
+    if (uploadedImg?.fileId) {
+      await DeleteFiles(uploadedImg.fileId);
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+
+export const deleteProfileController = async (req, res) => {
+  try {
+    const user = req.user;
+
+    const updatedUser = await UserModel.findByIdAndUpdate(user.id, {
+      $set: {
+        image: {
+          url: null,
+          fileId: null
+        }
+      }
+    }, { new: true });
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found"
+      });
+    }
+
+    if (updatedUser.image?.fileId) {
+      await DeleteFiles(updatedUser.image.fileId);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile image deleted successfully"
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message
+    });
   }
 }
