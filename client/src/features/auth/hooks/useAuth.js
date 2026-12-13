@@ -7,7 +7,9 @@ import {
   logoutRequest,
   meRequest,
   refreshRequest,
-  registerRequest
+  registerRequest,
+  deleteProfileImageRequest,
+  uploadProfileImageRequest
 } from "../api/authApi.js"
 import {
   authFailed,
@@ -55,6 +57,37 @@ export const useAuth = () => {
     [startSession]
   )
 
+  const updateProfileImage = useCallback(async (request) => {
+    let session = { accessToken: auth.accessToken, user: auth.user }
+    let result
+    try {
+      result = await request(session.accessToken)
+    } catch (error) {
+      if (error.response?.status !== 401) throw error
+      try {
+        session = await refreshRequest()
+      } catch (refreshError) {
+        dispatch(sessionEnded())
+        throw refreshError
+      }
+      dispatch(sessionStarted(session))
+      result = await request(session.accessToken)
+    }
+
+    dispatch(sessionStarted({ ...session, user: result.user }))
+    return result.user
+  }, [auth.accessToken, auth.user, dispatch])
+
+  const uploadProfileImage = useCallback(
+    (file) => updateProfileImage((accessToken) => uploadProfileImageRequest(accessToken, file)),
+    [updateProfileImage]
+  )
+
+  const deleteProfileImage = useCallback(
+    () => updateProfileImage(deleteProfileImageRequest),
+    [updateProfileImage]
+  )
+
   const restoreSession = useCallback(async () => {
     if (sessionRestoreStarted.current) return
     sessionRestoreStarted.current = true
@@ -89,6 +122,8 @@ export const useAuth = () => {
     login,
     register,
     loginWithGoogle,
+    uploadProfileImage,
+    deleteProfileImage,
     logout,
     restoreSession,
     clearError

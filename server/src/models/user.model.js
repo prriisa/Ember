@@ -30,6 +30,10 @@ const userSchema = new mongoose.Schema(
       sparse: true,
       type: String
     },
+    googleImage: {
+      type: String,
+      default: null
+    },
     refreshToken: {
       type: String,
       select: false,

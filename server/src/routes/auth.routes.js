@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   googleCallbackController,
+  deleteProfileController,
   login,
   logout,
   me,
@@ -66,6 +67,7 @@ authRouter.get("/google/callback", passport.authenticate("google", {
   asyncHandler(googleCallbackController))
 
 
-authRouter.post("/uploadImage", authMiddleware, upload.single("image", 1), uploadProfileController)
+authRouter.post("/uploadImage", authMiddleware, upload.single("image"), asyncHandler(uploadProfileController))
+authRouter.delete("/uploadImage", authMiddleware, asyncHandler(deleteProfileController))
 
 export default authRouter;

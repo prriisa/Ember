@@ -21,6 +21,7 @@ const groqApiKey = required(process.env.GROQ_API_KEY, "GROQ_API_KEY");
 const googleClientId = required(process.env.GOOGLE_CLIENT_ID, "GOOGLE_CLIENT_ID")
 const googleClientSecret = required(process.env.GOOGLE_CLIENT_SECRET, "GOOGLE_CLIENT_SECRET")
 const googleCallbackUrl = required(process.env.GOOGLE_CALLBACK_URL, "GOOGLE_CALLBACK_URL")
+const imagekitPrivateKey = required(process.env.IMAGEKIT_PRIVATE_KEY, "IMAGEKIT_PRIVATE_KEY")
 
 if (accessTokenSecret.length < 32 || refreshTokenSecret.length < 32) {
   throw new Error("JWT secrets must be at least 32 characters long.");
@@ -37,4 +38,5 @@ export const config = Object.freeze({
   googleClientId,
   googleClientSecret,
   googleCallbackUrl,
+  imagekitPrivateKey,
 });

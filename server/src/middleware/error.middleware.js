@@ -28,6 +28,12 @@ const errorMiddleware = (error, _req, res, _next) => {
     statusCode = 400;
     message = "Invalid request";
     errors = [{ field: error.path, message: "Invalid value" }];
+  } else if (error?.name === "MulterError" && error.code === "LIMIT_FILE_SIZE") {
+    statusCode = 413;
+    message = "Image must be 1 MB or smaller";
+  } else if (error?.name === "MulterError") {
+    statusCode = 400;
+    message = "Please upload one image";
   } else if (
     error instanceof jwt.JsonWebTokenError ||
     error instanceof jwt.TokenExpiredError

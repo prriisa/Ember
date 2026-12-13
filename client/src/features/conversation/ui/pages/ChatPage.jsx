@@ -77,7 +77,7 @@ export default function ChatPage() {
   const location = useLocation()
   const { conversationId } = useParams()
   const routeId = conversationId === "new" ? null : conversationId
-  const { user, error: authError } = useAuth()
+  const { user, error: authError, uploadProfileImage, deleteProfileImage } = useAuth()
   const userKey = user?.id || user?._id || user?.email || "me"
   const {
     activeConversation,
@@ -100,7 +100,8 @@ export default function ChatPage() {
   const [deletingConversation, setDeletingConversation] = useState(false)
   const [conversationMeta, setConversationMeta] = useState(() => readJson(`ember-chat-meta:${userKey}`))
   const [displayName, setDisplayName] = useState(() => readStorage(`ember-name:${userKey}`) || user?.name || "")
-  const [avatar, setAvatar] = useState(() => readStorage(`ember-avatar:${userKey}`) || "")
+  const [avatar, setAvatar] = useState(() => user?.avatar || readStorage(`ember-avatar:${userKey}`) || "")
+  const [avatarBusy, setAvatarBusy] = useState(false)
   const [titleMenuOpen, setTitleMenuOpen] = useState(false)
   const [modal, setModal] = useState(null)
   const [settingsTab, setSettingsTab] = useState("appearance")
@@ -114,6 +115,9 @@ export default function ChatPage() {
 
   useEffect(() => saveWidth(SIDEBAR, sideWidth), [sideWidth])
   useEffect(() => { writeStorage(`ember-chat-meta:${userKey}`, JSON.stringify(conversationMeta)) }, [conversationMeta, userKey])
+  useEffect(() => {
+    setAvatar(user?.avatar || readStorage(`ember-avatar:${userKey}`) || "")
+  }, [user?.avatar, userKey])
 
   const pageRef = useRef(null)
   const bottomRef = useRef(null)
@@ -317,23 +321,36 @@ export default function ChatPage() {
     }))
   }
 
-  const handleAvatarChange = (event) => {
+  const handleAvatarChange = async (event) => {
     const file = event.target.files?.[0]
     event.target.value = ""
     if (!file) return
-    if (!file.type.startsWith("image/") || file.size > 2 * 1024 * 1024) { flash("Choose an image under 2 MB"); return }
-    const reader = new FileReader()
-    reader.onload = () => {
-      const value = String(reader.result)
-      setAvatar(value)
-      flash(writeStorage(`ember-avatar:${userKey}`, value) ? "Profile image updated" : "Image is too large to save in this browser")
+    if (!file.type.startsWith("image/") || file.size > 1 * 1024 * 1024) { flash("Choose an image up to 1 MB"); return }
+    setAvatarBusy(true)
+    try {
+      const updatedUser = await uploadProfileImage(file)
+      setAvatar(updatedUser.avatar || "")
+      writeStorage(`ember-avatar:${userKey}`, updatedUser.avatar || "")
+      flash("Profile image updated")
+    } catch (error) {
+      flash(error?.response?.data?.message || "Couldn't upload your profile image. Please try again.")
+    } finally {
+      setAvatarBusy(false)
     }
-    reader.readAsDataURL(file)
   }
 
-  const handleRemoveAvatar = () => {
-    setAvatar("")
-    writeStorage(`ember-avatar:${userKey}`, "")
+  const handleRemoveAvatar = async () => {
+    setAvatarBusy(true)
+    try {
+      const updatedUser = await deleteProfileImage()
+      setAvatar(updatedUser.avatar || "")
+      writeStorage(`ember-avatar:${userKey}`, "")
+      flash("Profile image removed")
+    } catch (error) {
+      flash(error?.response?.data?.message || "Couldn't remove your profile image. Please try again.")
+    } finally {
+      setAvatarBusy(false)
+    }
   }
 
   const handleSaveName = (name) => {
@@ -528,6 +545,7 @@ export default function ChatPage() {
           onSaveName={handleSaveName}
           preferences={preferences}
           setPreference={setPreference}
+          avatarBusy={avatarBusy}
         />
       )}
 

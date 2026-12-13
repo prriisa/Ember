@@ -28,12 +28,13 @@ const refreshCookieOptions = {
 /**
  * Converts a user document into the public account shape.
  * @param {import("mongoose").Document} user - User document.
- * @returns {{ id: string, name: string, email: string }} Safe user properties.
+ * @returns {{ id: string, name: string, email: string, avatar: string | null }} Safe user properties.
  */
 const toPublicUser = (user) => ({
   id: user._id.toString(),
   name: user.name,
-  email: user.email
+  email: user.email,
+  avatar: user.image?.url || user.googleImage || null
 });
 
 /**
@@ -167,89 +168,64 @@ export const googleCallbackController = async (req, res) => {
 
 
 export const uploadProfileController = async (req, res) => {
-  let uploadedImg = null;
+  const file = req.file;
+  if (!file) throw new AppError(400, "Please upload an image")
+      const uploadedImg = await uploadFiles(file.buffer, file.originalname);
+  const previousFileId = req.user.image?.fileId;
+
+  let updatedUser;
   try {
-    const file = req.file;
-    const user = req.user;
-
-    if (!file) {
-      return res.status(400).json({
-        success: false,
-        message: "Please upload an image"
-      });
-    }
-
-    const result = await uploadFiles(file.buffer, file.originalname);
-
-    uploadedImg = {
-      url: result.url,
-      fileId: result.fileId
-    };
-
-    const updatedUser = await UserModel.findByIdAndUpdate(user.id, {
-      $set: { image: uploadedImg }
+    updatedUser = await UserModel.findByIdAndUpdate(req.user.id, {
+      $set: { image: { url: uploadedImg.url, fileId: uploadedImg.fileId } }
     }, { new: true, runValidators: true });
-
-    if (!updatedUser) {
-      await DeleteFiles(uploadedImg.fileId);
-      return res.status(404).json({
-        success: false,
-        message: "User not found"
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Profile image uploaded successfully",
-      image: updatedUser.image
-    });
-
   } catch (error) {
-    if (uploadedImg?.fileId) {
+    try {
       await DeleteFiles(uploadedImg.fileId);
+    } catch (cleanupError) {
+      console.error("Could not remove an unlinked profile image:", cleanupError);
     }
-
-    return res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    throw error;
   }
-}
 
+  if (!updatedUser) {
+    try {
+      await DeleteFiles(uploadedImg.fileId);
+    } catch (cleanupError) {
+      console.error("Could not remove an unlinked profile image:", cleanupError);
+    }
+    throw new AppError(404, "User not found");
+  }
+
+  if (previousFileId && previousFileId !== uploadedImg.fileId) {
+    try {
+      await DeleteFiles(previousFileId);
+    } catch (error) {
+      console.error("Could not remove the replaced profile image:", error);
+    }
+  }
+
+  sendSuccess(res, 200, "Profile image uploaded successfully", {
+    user: toPublicUser(updatedUser)
+  });
+};
 
 export const deleteProfileController = async (req, res) => {
-  try {
-    const user = req.user;
+  const previousFileId = req.user.image?.fileId;
+  const updatedUser = await UserModel.findByIdAndUpdate(req.user.id, {
+    $set: { image: { url: null, fileId: null } }
+  }, { new: true });
 
-    const updatedUser = await UserModel.findByIdAndUpdate(user.id, {
-      $set: {
-        image: {
-          url: null,
-          fileId: null
-        }
-      }
-    }, { new: true });
+  if (!updatedUser) throw new AppError(404, "User not found");
 
-    if (!updatedUser) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found"
-      });
+  if (previousFileId) {
+    try {
+      await DeleteFiles(previousFileId);
+    } catch (error) {
+      console.error("Could not remove the deleted profile image:", error);
     }
-
-    if (updatedUser.image?.fileId) {
-      await DeleteFiles(updatedUser.image.fileId);
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Profile image deleted successfully"
-    });
-
-  } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message
-    });
   }
-}
+
+  sendSuccess(res, 200, "Profile image deleted successfully", {
+    user: toPublicUser(updatedUser)
+  });
+};

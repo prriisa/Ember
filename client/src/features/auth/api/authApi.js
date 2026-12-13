@@ -9,13 +9,27 @@ const http = axios.create({
 const authPath = "/auth"
 let refreshInFlight = null
 
+const normalizeUser = (user) => {
+  if (!user || typeof user !== "object") return user
+  const imageUrl = typeof user.image === "string" ? user.image : user.image?.url
+  return {
+    ...user,
+    avatar: user.avatar || imageUrl || user.googleImage || user.picture || null
+  }
+}
+
+const normalizeSession = (session) => ({
+  ...session,
+  user: normalizeUser(session.user)
+})
+
 /**
  * Submits login credentials and returns the session data.
  * @param {{ email: string, password: string }} credentials - User credentials.
  * @returns {Promise<{ accessToken: string, user: object }>} Authenticated session.
  */
 export const loginRequest = async (credentials) =>
-  (await http.post(`${authPath}/login`, credentials)).data.data
+  normalizeSession((await http.post(`${authPath}/login`, credentials)).data.data)
 
 /**
  * Creates an account and returns its authenticated session.
@@ -23,7 +37,7 @@ export const loginRequest = async (credentials) =>
  * @returns {Promise<{ accessToken: string, user: object }>} Authenticated session.
  */
 export const registerRequest = async (details) =>
-  (await http.post(`${authPath}/register`, details)).data.data
+  normalizeSession((await http.post(`${authPath}/register`, details)).data.data)
 
 /**
  * Signs in (or registers) with a Google ID token from Google Identity Services.
@@ -32,7 +46,7 @@ export const registerRequest = async (details) =>
  * @returns {Promise<{ accessToken: string, user: object }>} Authenticated session.
  */
 export const googleRequest = async (credential) =>
-  (await http.post(`${authPath}/google`, { credential })).data.data
+  normalizeSession((await http.post(`${authPath}/google`, { credential })).data.data)
 
 /**
  * Rotates the current refresh cookie.
@@ -41,7 +55,7 @@ export const googleRequest = async (credential) =>
 export const refreshRequest = () => {
   if (!refreshInFlight) {
     refreshInFlight = http.post(`${authPath}/refresh`)
-      .then((response) => response.data.data)
+      .then((response) => normalizeSession(response.data.data))
       .finally(() => {
         refreshInFlight = null
       })
@@ -55,9 +69,39 @@ export const refreshRequest = () => {
  * @returns {Promise<object>} Public user.
  */
 export const meRequest = async (accessToken) =>
-  (await http.get(`${authPath}/me`, {
+  normalizeUser((await http.get(`${authPath}/me`, {
     headers: { Authorization: `Bearer ${accessToken}` }
-  })).data.data.user
+  })).data.data.user)
+
+/**
+ * Uploads a profile image and returns the updated public user.
+ * @param {string} accessToken - Bearer access token.
+ * @param {File} file - Image selected by the user.
+ * @returns {Promise<{ user: object }>} Updated public user.
+ */
+export const uploadProfileImageRequest = async (accessToken, file) => {
+  const formData = new FormData()
+  formData.append("image", file)
+  const response = await http.post(`${authPath}/uploadImage`, formData, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "multipart/form-data"
+    }
+  })
+  return { ...response.data.data, user: normalizeUser(response.data.data.user) }
+}
+
+/**
+ * Removes the uploaded profile image and returns the updated public user.
+ * @param {string} accessToken - Bearer access token.
+ * @returns {Promise<{ user: object }>} Updated public user.
+ */
+export const deleteProfileImageRequest = async (accessToken) => {
+  const response = await http.delete(`${authPath}/uploadImage`, {
+    headers: { Authorization: `Bearer ${accessToken}` }
+  })
+  return { ...response.data.data, user: normalizeUser(response.data.data.user) }
+}
 
 /**
  * Clears the server-side refresh token and browser cookie.

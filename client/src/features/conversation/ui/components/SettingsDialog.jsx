@@ -36,7 +36,7 @@ function Select({ label, value, onChange, options }) {
 }
 
 export default function SettingsDialog({
-  avatar, displayName, email, initialTab, onAvatarChange, onClose, onLogout,
+  avatar, avatarBusy, displayName, email, initialTab, onAvatarChange, onClose, onLogout,
   onRemoveAvatar, onSaveName, preferences, setPreference
 }) {
   const { preference: theme, setTheme } = useTheme()
@@ -99,11 +99,11 @@ export default function SettingsDialog({
             {tab === "account" && (
               <>
                 <h3>Account</h3>
-                <Row note="An image up to 2 MB, saved in this browser." title="Profile picture">
+                <Row note="Uses your Google profile photo until you upload an image. Uploads are saved to your account (up to 1 MB)." title="Profile picture">
                   <span className="st-inline">
                     <span className="st-avatar" style={avatar ? { backgroundImage: `url(${avatar})` } : undefined}>{!avatar && (displayName || "E").charAt(0).toUpperCase()}</span>
-                    <label className="btn st-file">Upload<input accept="image/*" onChange={onAvatarChange} type="file" /></label>
-                    {avatar && <button className="btn" onClick={onRemoveAvatar} type="button">Remove</button>}
+                    <label aria-disabled={avatarBusy} className="btn st-file">{avatarBusy ? "Uploading..." : "Upload"}<input accept="image/*" disabled={avatarBusy} onChange={onAvatarChange} type="file" /></label>
+                    {avatar && <button className="btn" disabled={avatarBusy} onClick={onRemoveAvatar} type="button">Remove</button>}
                   </span>
                 </Row>
                 <Row note="Saved in this browser." title="Display name">
